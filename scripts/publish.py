@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """
-build-library.py
+publish.py
 
-Version 0.1
+The publisher for the MaliMrav Library.
 
-Purpose:
-    Discover the Library catalogue and report the projects that will be
-    published.
+Discovers projects from the catalogue and prepares them
+for publication.
 
-This intentionally does not clone repositories or build documentation.
-Those capabilities will be added incrementally.
+The publisher never owns documentation.
+
+Projects remain the source of truth.
 """
 
 from pathlib import Path
@@ -41,9 +41,9 @@ def main() -> int:
 
     for entry in entries:
         data = yaml.safe_load(entry.read_text()) or {}
-        title = data.get("title", entry.stem)
+        project_id = data["id"]
         repo = data.get("repository", "<repository not specified>")
-        print(f"• {title}")
+        print(f"• {project_id}")
         print(f"  Repository: {repo}\n")
 
     print("Publisher status: discovery complete.")

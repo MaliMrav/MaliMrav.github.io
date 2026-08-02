@@ -1,243 +1,289 @@
-# ARCHITECTURE
+# Publisher Architecture
 
-# The MaliMrav Library
+> *How the MaliMrav Library transforms independent projects into a coherent body of knowledge.*
 
-> *Projects are the books. The Library is the bookshelf.*
+---
 
-## Purpose
+# Purpose
 
-The MaliMrav Library is a publishing platform that presents a unified
-body of work while allowing every project to remain autonomous.
+The Publisher is responsible for building the MaliMrav Library.
 
-Repositories own their source code and documentation.
+Projects remain completely independent.
 
-The Library owns discovery, presentation, navigation and publishing.
+The Publisher discovers those projects, organises their documentation according to the Information Architecture, and produces a publishable website.
 
-This separation is deliberate and forms the architectural boundary of
-the system.
+The Publisher never becomes the owner of project documentation.
 
-------------------------------------------------------------------------
+Its responsibility is transformation, not authorship.
+
+---
+
+# Responsibilities
+
+The Publisher has five responsibilities.
+
+- Discover participating projects.
+- Retrieve project documentation.
+- Transform project structure into Library structure.
+- Generate a consistent navigation experience.
+- Publish the resulting documentation.
+
+Everything else belongs to either the Projects or the Library.
+
+---
 
 # Architectural Principles
 
-1.  Architecture precedes implementation.
-2.  Every project owns its own documentation.
-3.  The Library never becomes the source of truth.
-4.  The publishing pipeline is reproducible and deterministic.
-5.  The reader's experience takes precedence over repository structure.
+## Stateless
 
-------------------------------------------------------------------------
+The Publisher owns no documentation.
+
+Every build starts from the project repositories.
+
+The output is generated from scratch.
+
+Nothing is edited in place.
+
+---
+
+## Deterministic
+
+Given the same catalogue and the same project revisions, the Publisher must always produce the same Library.
+
+Builds should be reproducible.
+
+---
+
+## Non-Invasive
+
+Projects do not change to satisfy the Publisher.
+
+The Publisher adapts to projects.
+
+The catalogue is the only integration point.
+
+---
+
+## Knowledge Mapping
+
+The Publisher does not copy directory structures.
+
+It maps concepts.
+
+For example:
+
+| Project Concept | Library Concept |
+|----------------|-----------------|
+| README | Overview |
+| ARCHITECTURAL_HISTORY | Architecture Journey |
+| ARCHITECTURE | Current Architecture |
+| docs/reference | Reference |
+| docs/roadmap | Roadmap |
+| CHANGELOG | Changelog |
+
+The Library presents knowledge rather than repositories.
+
+---
 
 # High-Level Architecture
 
-``` text
-                        Readers
-                           │
-                           ▼
-                The MaliMrav Library
-                (Presentation Layer)
-                           │
-                           ▼
-                  Publishing Pipeline
-                 (build-library.py)
-                           │
-                           ▼
-                     Library Catalogue
-                     (catalog/*.yml)
-                           │
-                           ▼
-                 Source Repositories
+```
+                  catalog/
+                      │
+                      ▼
+            Project Discovery
+                      │
+                      ▼
+           Repository Retrieval
+                      │
+                      ▼
+            Project Inspection
+                      │
+                      ▼
+             Knowledge Mapping
+                      │
+                      ▼
+        Ephemeral Library Assembly
+                      │
+                      ▼
+          Navigation Generation
+                      │
+                      ▼
+               MkDocs Build
+                      │
+                      ▼
+             GitHub Pages Site
+```
+
+The output of one stage becomes the input of the next.
+
+Each stage has a single responsibility.
+
+---
+
+# Build Pipeline
+
+The Publisher operates as a pipeline.
+
+## Stage 1 — Discover Catalogue
+
+Read every project manifest.
+
+Determine which repositories participate in the current build.
+
+Output:
+
+- Project registry
+
+---
+
+## Stage 2 — Retrieve Projects
+
+Obtain the source for every participating repository.
+
+Initially this may use local checkouts.
+
+Later versions may clone repositories automatically.
+
+Output:
+
+- Repository working copies
+
+---
+
+## Stage 3 — Inspect Projects
+
+Discover documentation provided by each project.
+
+Examples include:
+
+- README
+- Architecture
+- Reference
+- Roadmap
+- Changelog
+
+The Publisher discovers rather than assumes.
+
+Output:
+
+- Project document model
+
+---
+
+## Stage 4 — Knowledge Mapping
+
+Translate project documentation into Library concepts.
+
+For example:
+
+```
+README
+        │
+        ▼
+Overview
+```
+
+The mapping is semantic rather than structural.
+
+Output:
+
+- Library document model
+
+---
+
+## Stage 5 — Assemble the Library
+
+Construct a temporary documentation tree representing the complete Library.
+
+This build tree exists only for the duration of the build.
+
+Projects remain untouched.
+
+Output:
+
+- Ephemeral documentation tree
+
+---
+
+## Stage 6 — Generate Navigation
+
+Build the Library navigation automatically.
+
+Navigation is derived from the Information Architecture rather than from repository layouts.
+
+Output:
+
+- mkdocs.yml
+- Navigation pages
+- Project catalogue
+
+---
+
+## Stage 7 — Publish
+
+Invoke MkDocs to generate the static site.
+
+Deploy the generated site to GitHub Pages.
+
+Output:
+
+- Published Library
+
+---
+
+# Ownership
+
+```
+Projects
+    │
+    │ Own documentation
+    ▼
+
+Publisher
+    │
+    │ Owns transformation
+    ▼
+
+Library
+    │
+    │ Owns presentation
+    ▼
+
+Readers
 ```
 
 Each layer has a single responsibility.
 
-------------------------------------------------------------------------
+---
 
-# Architectural Layers
+# Future Evolution
 
-## Presentation Layer
+The Publisher architecture intentionally separates responsibilities into independent stages.
 
-The Presentation Layer is the generated documentation site.
+Future enhancements may include:
 
-Responsibilities:
+- incremental builds
+- repository caching
+- release discovery
+- search indexing
+- cross-project relationships
+- automatic article generation
+- downloadable release catalogues
 
--   Unified navigation
--   Search
--   Cross-project linking
--   Consistent visual design
--   Reading experience
+These features extend individual stages without changing the overall architecture.
 
-This layer knows nothing about Git repositories.
+---
 
-------------------------------------------------------------------------
+# Success Criteria
 
-## Publishing Layer
+The Publisher is successful when:
 
-Implemented by `build-library.py`.
+- Projects remain autonomous.
+- Documentation has a single source of truth.
+- The Library remains consistent.
+- Navigation is generated automatically.
+- Adding a new project requires only a catalogue entry.
+- Every build can be reproduced from source.
 
-Responsibilities:
-
--   Read the catalogue.
--   Retrieve project documentation.
--   Assemble an ephemeral documentation tree.
--   Generate navigation.
--   Invoke MkDocs.
-
-The publishing layer never edits project documentation.
-
-It only publishes.
-
-------------------------------------------------------------------------
-
-## Catalogue Layer
-
-The catalogue is the Library's index.
-
-Each catalogue entry identifies a project and provides the metadata
-required to publish it.
-
-Typical information includes:
-
--   Project identifier
--   Repository location
--   Display title
--   Short description
--   Publishing preferences
-
-The catalogue belongs to the Library.
-
-It does not belong to individual projects.
-
-------------------------------------------------------------------------
-
-## Source Layer
-
-Each repository owns:
-
--   Source code
--   Documentation
--   Releases
--   History
--   Philosophy
-
-Repositories remain completely independent.
-
-They never depend upon the Library.
-
-------------------------------------------------------------------------
-
-# Information Flow
-
-The architecture is intentionally one-way.
-
-``` text
-Repository
-     │
-     ▼
-Publishing Pipeline
-     │
-     ▼
-Generated Site
-     │
-     ▼
-Readers
-```
-
-There is no reverse dependency.
-
-Projects never import anything from the Library.
-
-------------------------------------------------------------------------
-
-# The Ephemeral Build
-
-During publication, an intermediate documentation tree is generated.
-
-``` text
-build/
-└── docs/
-    ├── projects/
-    │   ├── telemetry/
-    │   ├── archtree/
-    │   ├── webex/
-    │   └── dyndns-update/
-    ├── philosophy/
-    ├── articles/
-    ├── downloads/
-    └── about/
-```
-
-This tree exists only for the duration of the build.
-
-It is never edited manually and never committed to source control.
-
-------------------------------------------------------------------------
-
-# Ownership Boundaries
-
-## Projects own
-
--   Documentation
--   Code
--   Releases
--   Project history
--   Technical decisions
-
-## The Library owns
-
--   Navigation
--   Discovery
--   Presentation
--   Catalogue
--   Publishing
--   Cross-project organisation
-
-These responsibilities must remain separate.
-
-------------------------------------------------------------------------
-
-# Scalability
-
-Adding a new project should require only:
-
-1.  Create the repository.
-2.  Add documentation to the project.
-3.  Add a catalogue entry.
-
-No changes to the publishing architecture should be required.
-
-------------------------------------------------------------------------
-
-# Design Goal
-
-A reader should experience the MaliMrav Library as a single coherent
-collection of ideas.
-
-A contributor should experience each project as an independent
-repository.
-
-Both perspectives are correct.
-
-The architecture exists to make both simultaneously true.
-
-------------------------------------------------------------------------
-
-# Architectural Summary
-
-The Library is intentionally simple.
-
-Projects create knowledge.
-
-The catalogue discovers knowledge.
-
-The publisher assembles knowledge.
-
-MkDocs presents knowledge.
-
-Readers explore knowledge.
-
-Each layer has one responsibility.
-
-Each responsibility has one owner.
-
-Good architecture should feel inevitable.
+The Publisher exists to make independent projects feel like one coherent Library.
