@@ -2,52 +2,42 @@
 """
 publish.py
 
-The publisher for the MaliMrav Library.
+Entry point for the MaliMrav Library Publisher.
 
-Discovers projects from the catalogue and prepares them
-for publication.
+The publisher assembles the MaliMrav Library from the
+catalogue of participating projects.
 
-The publisher never owns documentation.
+Responsibilities
+----------------
+This file intentionally contains almost no implementation.
 
-Projects remain the source of truth.
+Its only responsibility is to create the Publisher and
+start the publication pipeline.
+
+All publication logic belongs inside the library package.
+
+Architecture
+------------
+publish.py
+      │
+      ▼
+Publisher
+      │
+      ├── Registry
+      ├── Catalog
+      ├── Library
+      └── Project
 """
 
-from pathlib import Path
-
-try:
-    import yaml
-except ImportError:
-    raise SystemExit("Please install PyYAML: pip install pyyaml")
+from library.publisher import Publisher
 
 
 def main() -> int:
-    root = Path(__file__).resolve().parent.parent
-    catalog = root / "catalog"
-
-    if not catalog.exists():
-        print("No catalog directory found.")
-        return 1
-
-    entries = sorted(catalog.glob("*.yml"))
-
-    print("The MaliMrav Library")
-    print("====================\n")
-
-    if not entries:
-        print("No catalogue entries found.")
-        return 0
-
-    print(f"Found {len(entries)} project(s):\n")
-
-    for entry in entries:
-        data = yaml.safe_load(entry.read_text()) or {}
-        project_id = data["id"]
-        repo = data.get("repository", "<repository not specified>")
-        print(f"• {project_id}")
-        print(f"  Repository: {repo}\n")
-
-    print("Publisher status: discovery complete.")
-    print("Next milestone: retrieve repositories and assemble the ephemeral build tree.")
+    """
+    Execute the publication pipeline.
+    """
+    publisher = Publisher()
+    publisher.run()
     return 0
 
 
