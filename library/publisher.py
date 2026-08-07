@@ -18,11 +18,11 @@ class Publisher:
         self.catalog = Catalog()
         self.library = Library()
 
-    def discover_projects(self):
-        print("Stage 1 - Discover Projects")
+    def discover_catalogue(self):
+        print("Stage 1 - Discover Catalogue")
 
         self.registry.discover()
-        self.catalog.build(self.registry.manifests)
+        self.catalog.discover(self.registry.manifests)
 
         print(f"  Registry : {self.registry.count} manifest(s)")
         print(f"  Catalog  : {self.catalog.count} project(s)")
@@ -47,7 +47,7 @@ class Publisher:
 
     def run(self):
 
-        self.discover_projects()
+        self.discover_catalogue()
 
         self.fetch_repositories()
 

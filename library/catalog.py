@@ -34,9 +34,9 @@ class Catalog:
     def __init__(self):
         self._projects: list[Project] = []
 
-    def build(self, manifests: list[Path]) -> None:
+    def discover(self, manifests: list[Path]) -> None:
         """
-        Build Project objects from manifest files.
+        Discover Project objects from manifest files.
         """
         self._projects = []
 
@@ -46,7 +46,7 @@ class Catalog:
 
             project = Project(
                 id=data["id"],
-                repository=data["repository"],
+                repository_id=data["repository"],
             )
 
             self._projects.append(project)
