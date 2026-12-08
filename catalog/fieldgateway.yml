@@ -1,0 +1,6 @@
+id: fieldgateway
+repository: MaliMrav/fieldgateway
+category: embedded-connected-systems
+status: planned
+relationships:
+  - fieldnode
