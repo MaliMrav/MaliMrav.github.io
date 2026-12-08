@@ -97,6 +97,12 @@ Categories are editorial placement, not technical tags. A project may relate to 
 
 ## Optional fields
 
+### `display_name`
+
+An editorial display-name override for the project listing. When omitted, the Publisher uses the repository's name returned by GitHub.
+
+This field is useful when a planned repository has no README or when its repository name does not reflect the preferred reader-facing form. It should not be used to duplicate a name that the repository already supplies adequately.
+
 ### `status`
 
 The project's lifecycle within the Library.
@@ -123,19 +129,18 @@ Where a relationship should be visible from both projects, declare it in both ma
 
 ## Discovery
 
-Once a repository has been located, the Publisher should discover project facts from its source.
+Once a repository has been located, the Publisher discovers project facts from its source.
 
 These may include:
 
-- project display name
+- project display name (unless overridden editorially)
 - repository description and topics
-- README and other documentation
-- licence
-- releases and tags
-- changelog
-- architecture, reference, and roadmap material
+- repository URL and archive state
+- README and other documentation (future stage)
+- licence, releases, and tags (future stage)
+- changelog, architecture, reference, and roadmap material (future stage)
 
-These values do not belong in the catalogue unless a future, clearly justified editorial requirement makes an exception.
+The current presentation stage reads public GitHub repository metadata at build time. It does not clone repositories or copy project documentation.
 
 ## Validation
 
@@ -143,6 +148,7 @@ The catalogue reader validates:
 
 - each manifest is a YAML mapping
 - required fields are present and non-empty
+- optional display names, when provided, are non-empty strings
 - project IDs are unique
 - categories and lifecycle statuses use supported values
 - relationships are lists of unique, known project IDs
@@ -167,7 +173,7 @@ The profile README repository and the Library publisher repository are ecosystem
 
 ## Deliberately deferred metadata
 
-The catalogue does not yet include learning paths, featured rankings, free-form tags, project summaries, or display descriptions.
+The catalogue does not yet include learning paths, featured rankings, free-form tags, project summaries, or project descriptions.
 
 Learning paths will be introduced when their structure and content are designed. Featured placement should be added only when the Library has a real editorial need for it. Repository-derived information should remain repository-derived.
 

@@ -17,6 +17,7 @@ class Project:
     category: str | None = None
     status: str = "active"
     relationships: tuple[str, ...] = ()
+    display_name: str | None = None
 
     @property
     def repository(self) -> Repository:

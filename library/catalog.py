@@ -60,6 +60,20 @@ class Catalog:
         return value.strip()
 
     @staticmethod
+    def _optional_text(data: dict, field: str, manifest: Path) -> str | None:
+        value = data.get(field)
+
+        if value is None:
+            return None
+
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(
+                f"{manifest}: optional field '{field}' must be a non-empty string"
+            )
+
+        return value.strip()
+
+    @staticmethod
     def _relationships(data: dict, manifest: Path, project_id: str) -> tuple[str, ...]:
         values = data.get("relationships", [])
 
@@ -108,7 +122,7 @@ class Catalog:
 
         for manifest in manifests:
             try:
-                data = yaml.safe_load(manifest.read_text())
+                data = yaml.safe_load(manifest.read_text(encoding="utf-8"))
             except yaml.YAMLError as error:
                 raise ValueError(f"{manifest}: invalid YAML: {error}") from error
 
@@ -118,6 +132,7 @@ class Catalog:
             project_id = self._required_text(data, "id", manifest)
             repository_id = self._required_text(data, "repository", manifest)
             category = self._required_text(data, "category", manifest)
+            display_name = self._optional_text(data, "display_name", manifest)
 
             if category not in COLLECTION_CATEGORIES:
                 allowed = ", ".join(sorted(COLLECTION_CATEGORIES))
@@ -148,6 +163,7 @@ class Catalog:
                 category=category,
                 status=status,
                 relationships=relationships,
+                display_name=display_name,
             )
 
             known_ids.add(project_id)
