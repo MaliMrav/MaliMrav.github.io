@@ -15,13 +15,9 @@ markdown_extensions:
 
 nav:
   - Home: index.md
-  - Philosophy:
-      - Philosophy: philosophy/index.md
   - Projects:
-      - Projects: projects/index.md
-  - Articles:
-      - Articles: articles/index.md
-  - Downloads:
-      - Downloads: downloads/index.md
-  - About:
-      - About: about/index.md
+      - All Projects: projects.md
+      - Embedded & Connected Systems: collections/embedded-connected-systems.md
+      - Developer Tools: collections/developer-tools.md
+      - Infrastructure & Operations: collections/infrastructure-operations.md
+  - About: about/index.md

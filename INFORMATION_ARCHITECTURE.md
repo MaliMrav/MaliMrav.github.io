@@ -1,354 +1,152 @@
 # Information Architecture
 
-> *Helping curious people understand why.*
+> Helping curious people understand why.
 
----
+## Purpose
 
-# The Prime Directive
+The MaliMrav Library brings independent projects together as a coherent body of work. Its purpose is not simply to list repositories or reproduce their documentation. It is to help readers understand what has been built, how the work relates, and why particular decisions were made.
 
-The purpose of the MaliMrav Library is **not** to document projects.
+The Information Architecture defines how readers discover that work. It is the model that the Publisher implements; it is not dictated by the current repository layout or by the capabilities of the publishing tools.
 
-Its purpose is to help curious people understand **why**.
+## Foundational principles
 
-Every architectural decision should be evaluated against that goal.
+### One source of truth
 
-If a decision improves the organisation of information but makes it harder to understand *why*, it is the wrong decision.
+Projects remain authoritative for their own code, technical documentation, architecture, roadmap, and releases. The Library presents that material without creating competing copies.
 
----
+### Projects are independent
 
-# Purpose
+Each project can evolve at its own pace and retain its own development workflow. A project should not need to reorganise its repository to fit the Library.
 
-The MaliMrav Library is not a collection of copied documentation.
+### Readers come before repositories
 
-It is a publisher.
+A repository is organised for the people who develop it. The Library is organised for the people trying to understand it. The Publisher connects those two perspectives.
 
-Projects remain the authoritative source of their own knowledge.
+### Architecture before implementation
 
-The Library presents that knowledge as a coherent body of work.
+The information model is defined first. Catalogue schemas, publishing code, generated navigation, and website structure implement that model; they do not define it.
 
-There is always one source of truth.
+## The Library model
 
----
+The Library has several distinct organising concepts. They should complement one another rather than compete for the same job.
 
-# Core Principles
+### Projects — the work
 
-## One Source of Truth
+A project is an independently maintained body of work with its own authoritative repository and documentation.
 
-Every piece of knowledge has exactly one owner.
+Project-specific information belongs with that project. The Library should make it easier to discover and understand, not take ownership of it.
 
-Documentation is never duplicated.
+### Collections — the shelves
 
-If information appears in the Library, it originated from the project that owns it.
+Collections group projects by their primary subject or area of work. They answer:
 
-The Library presents knowledge.
+**What kind of work is this?**
 
-It does not create competing copies.
+Each project has one primary collection so that the bookshelf remains predictable. Related projects may be cross-linked where useful, but cross-links do not create duplicate project entries.
 
----
+The initial collections are:
 
-## Separation of Responsibilities
+| Collection | What belongs here | Initial project placement |
+|---|---|---|
+| Embedded & Connected Systems | Embedded hardware and firmware, sensing, wireless communication, connected devices, and observability systems | Telemetry, FieldNode, FieldGateway (planned companion) |
+| Developer Tools | Tools that help developers inspect, understand, build, or work with software | archtree, webex |
+| Infrastructure & Operations | Practical systems for networking, service operation, deployment, and infrastructure maintenance | dyndns-update |
 
-The ecosystem is intentionally divided into three independent responsibilities.
+These are editorial shelves, not rigid technical boundaries. A project's primary placement should reflect the work a reader is most likely to be looking for.
 
-- Projects own knowledge.
-- The Publisher transforms knowledge.
-- The Library presents knowledge.
+FieldGateway is a planned companion to FieldNode. It belongs in the Embedded & Connected Systems collection, but should not be presented as an established Library project until its repository has been onboarded and contains project information.
 
-Each has a single responsibility.
+The MaliMrav profile repository and the Library publisher repository are ecosystem infrastructure, not entries in these project collections.
 
----
+### Learning paths — the journeys
 
-## Architecture Before Implementation
+A learning path answers a different question:
 
-The organisation of knowledge precedes the implementation of tooling.
+**Where should I start, and what should I explore next?**
 
-The publisher implements the architecture.
+Unlike collections, learning paths may cross several collections and several repositories. They are curated sequences through existing material, not another way of categorising projects.
 
-It does not define it.
+Potential paths include Explore, Build, Architect, and Engineer. Their actual steps and supporting material will be designed in a later milestone. They are intentionally not part of the initial site navigation.
 
----
+### Engineering Notes — the connections
 
-## Readers Come Before Repositories
+Engineering Notes may later provide a place for cross-project explanations, design reflections, and technical articles that help readers connect ideas across the collection.
 
-Repositories exist to help developers build software.
+This section should only be introduced when there is a clear body of material and a defined publishing and ownership model. It is not a placeholder for duplicated project documentation.
 
-The Library exists to help readers understand ideas.
+## Current site navigation
 
-Those are different concerns.
+Milestone 1 establishes a simple, working navigation structure:
 
-The Publisher bridges them.
+- **Home** — introduces the Library and helps readers choose where to begin.
+- **Projects**
+  - All Projects — explains the collection and links to its shelves.
+  - Embedded & Connected Systems.
+  - Developer Tools.
+  - Infrastructure & Operations.
+- **About** — explains the purpose and philosophy behind the Library.
 
----
+This is the initial public navigation, not a limit on the Library's future development.
 
-# Architectural Model
+The following choices are deliberate:
 
-The MaliMrav ecosystem consists of three independent actors.
+- Philosophy is part of About and the homepage, rather than a competing top-level destination.
+- Downloads belong with the relevant project, where the release and its documentation can be understood together.
+- Articles are not exposed as a top-level section until there is a meaningful set of Library material to browse.
+- Learning paths are introduced when the catalogue and the underlying project material are ready to support useful journeys.
 
-```text
-              +-------------------+
-              |      Project      |
-              +-------------------+
-                        │
-                        │
-                        ▼
-              +-------------------+
-              |     Publisher     |
-              +-------------------+
-                        │
-                        │
-                        ▼
-              +-------------------+
-              |      Library      |
-              +-------------------+
-```
+The intended longer-term navigation may grow to include Learn and Engineering Notes. Those sections should appear only when they contain real, useful content.
 
-## Project
+## Reader journeys
 
-Projects are autonomous.
+The initial journey is intentionally straightforward:
 
-They own their knowledge.
+1. A reader arrives at Home and understands what the Library is for.
+2. The reader opens Projects and chooses a collection.
+3. The reader discovers a project and follows through to its authoritative documentation and repository.
+4. The reader can explore related work without losing the context of the original project.
 
-They evolve independently.
+As learning paths are added, readers will also be able to start with a goal or level of curiosity and move across projects in a guided sequence.
 
-They are responsible for technical correctness and architectural accuracy.
+## Content placement rules
 
-A project never concerns itself with how its documentation will ultimately be presented.
+| Information | Primary home |
+|---|---|
+| Source code, project README, architecture, reference, roadmap, changelog | Project repository |
+| Project overview and links to authoritative material | Library project entry |
+| Primary subject grouping | Project collection |
+| Curated sequence across multiple projects | Learning path |
+| Library purpose and author philosophy | About and Home |
+| Cross-project editorial material | Future Engineering Notes section |
+| Releases and downloadable artefacts | Relevant project entry |
 
----
+The Library should not create a central Downloads area that separates an artefact from the project it belongs to.
 
-## Publisher
+## Relationship to the Publisher
 
-The Publisher is the transformation engine.
+The Publisher implements this architecture.
 
-It never edits documentation.
+- The catalogue identifies participating projects and supplies the editorial information needed to place them on the shelves.
+- Repository metadata and project documentation remain the sources for project facts and technical content.
+- The Publisher discovers and maps that content into the Library's information model.
+- The Library presents the resulting collection to readers.
 
-Its responsibilities are to:
+The Publisher must not infer the information architecture from repository directory names or create a different navigation model for each project.
 
-- discover projects
-- retrieve project content
-- map concepts
-- assemble the publication
-- generate navigation
-- publish the Library
-
-Nothing more.
-
-The Publisher owns no documentation.
-
----
-
-## Library
-
-The Library is the reader's experience.
-
-Its responsibility is to organise knowledge into a coherent collection.
-
-It provides:
-
-- navigation
-- discoverability
-- consistency
-- cross-project relationships
-
-The Library owns presentation.
-
-It does not own knowledge.
-
----
-
-# Knowledge and Presentation
-
-Knowledge and presentation are intentionally separated.
-
-Knowledge belongs to projects.
-
-Presentation belongs to the Library.
-
-```text
-Knowledge
-│
-├── Telemetry
-│   ├── Overview
-│   ├── Architecture
-│   ├── Reference
-│   └── Roadmap
-│
-└── archtree
-    ├── Overview
-    └── Architecture
-
-            │
-            ▼
-
-Presentation
-
-Home
-
-Projects
-
-Philosophy
-
-Articles
-
-Downloads
-
-About
-```
-
-The Publisher transforms knowledge into presentation without changing the knowledge itself.
-
----
-
-# Information Hierarchy
-
-The Library is organised around the questions readers naturally ask.
-
-```text
-Why am I here?
-
-        ↓
-
-Who is this author?
-
-        ↓
-
-What projects exist?
-
-        ↓
-
-How does this project work?
-
-        ↓
-
-Where can I learn more?
-
-        ↓
-
-Where can I download it?
-```
-
-Navigation is therefore a consequence of the reader's journey rather than an arbitrary collection of pages.
-
-```text
-Home
-
-↓
-
-Philosophy
-
-↓
-
-Projects
-
-↓
-
-Articles
-
-↓
-
-Downloads
-
-↓
-
-About
-```
-
----
-
-# Project Information Hierarchy
-
-Each project answers a different set of questions.
-
-For example, Telemetry answers:
-
-```text
-Why does Telemetry exist?
-
-        ↓
-
-How did it evolve?
-
-        ↓
-
-What is its architecture today?
-
-        ↓
-
-How does it work?
-
-        ↓
-
-Where is it going?
-```
-
-Those questions naturally become the project's structure.
-
-```text
-Overview
-
-↓
-
-Architecture Journey
-
-↓
-
-Current Architecture
-
-↓
-
-Reference
-
-↓
-
-Roadmap
-
-↓
-
-Changelog
-```
-
-Projects remain free to evolve internally, provided they continue to answer those questions.
-
----
-
-# Knowledge Mapping
-
-The Publisher maps concepts rather than files.
-
-The implementation details of that mapping are intentionally independent of repository structure.
-
-| Project Concept | Library Concept |
-|-----------------|-----------------|
-| Overview | Overview |
-| Architecture Journey | Architecture Journey |
-| Current Architecture | Current Architecture |
-| Reference | Reference |
-| Roadmap | Roadmap |
-| Changelog | Changelog |
-
-This conceptual mapping allows projects to evolve their internal file organisation without affecting the reader's experience.
-
----
-
-# Evolution
-
-The Information Architecture defines enduring principles rather than implementation details.
-
-Repository layouts, publishing pipelines, build tooling, and file names may evolve over time.
-
-The Information Architecture should not.
-
-Its purpose is to ensure that, regardless of how the implementation changes, the reader's journey remains coherent, consistent, and centred on understanding **why**.
-
----
-
-# Success Criteria
+## Success criteria
 
 The Information Architecture is successful when:
 
-- Every piece of knowledge has a single authoritative owner.
-- Readers never need to know which repository contains a document.
-- Projects can evolve independently without requiring changes to the Library.
-- The Publisher can be replaced without changing the architecture.
-- The Library remains organised around questions rather than repositories.
-- Every page helps the reader understand *why*, not merely *what*.
+- Readers can understand the shape of the Library without knowing its GitHub repository layout.
+- Every project has one predictable primary shelf.
+- Related projects can be connected without duplicating their entries or documentation.
+- Learning paths can cross collections without changing the project taxonomy.
+- Project documentation remains authoritative in its own repository.
+- Navigation exposes useful destinations rather than empty placeholders.
+- The publishing implementation can evolve without changing the reader's conceptual model.
+
+## Milestone 1 scope
+
+This milestone establishes the project collections, the initial site navigation, and the foundational Home, Projects, and About pages.
+
+It does not yet implement catalogue-driven project cards, learning paths, Engineering Notes, or changes to the Publisher pipeline. Those belong to subsequent milestones.
