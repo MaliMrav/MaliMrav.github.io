@@ -37,6 +37,7 @@ class RepositoryDocumentTests(unittest.TestCase):
                 {"path": "LICENSE.md", "type": "blob"},
                 {"path": "src/README.md", "type": "blob"},
                 {"path": "docs/assets/board.png", "type": "blob"},
+                {"path": "docs/symlink/README.md", "type": "blob", "mode": "120000"},
             ],
         }
         get.return_value = response
