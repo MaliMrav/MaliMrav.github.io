@@ -322,6 +322,26 @@ def render_project_index(projects: tuple[ProjectEntry, ...]) -> str:
     return "\n".join(entries)
 
 
+def _render_documentation_links(documents) -> list[str]:
+    """Group discovered source links into readable project-resource sections."""
+    if not documents:
+        return []
+
+    groups: dict[str, list] = {}
+    for document in documents:
+        groups.setdefault(document.group, []).append(document)
+
+    lines = ["", "## Further documentation", ""]
+    for group, entries in groups.items():
+        lines.extend([f"### {group}", ""])
+        for document in entries:
+            title = _escape_markdown(document.title)
+            lines.append(f"- [{title}]({document.url})")
+        lines.append("")
+
+    return lines
+
+
 def render_project(entry: ProjectEntry, library: Library) -> str:
     """Render a reader-facing project page from its authoritative README."""
     project = entry.project
@@ -374,5 +394,7 @@ def render_project(entry: ProjectEntry, library: Library) -> str:
             sections.append(content.strip())
         else:
             sections.append("_The source README is currently empty._")
+
+    sections.extend(_render_documentation_links(entry.documents))
 
     return "\n".join(sections).strip() + "\n"
