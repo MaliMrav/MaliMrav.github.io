@@ -57,7 +57,10 @@ class PresentationTests(unittest.TestCase):
             library,
         )
 
-        self.assertIn("### [FieldGateway](<https://github.com/MaliMrav/fieldgateway>)", listing)
+        self.assertIn(
+            "### [FieldGateway](https://github.com/MaliMrav/fieldgateway)",
+            listing,
+        )
         self.assertIn("**Status:** Planned", listing)
         self.assertIn("does not contain project files yet", listing)
         self.assertIn("**Related:** [FieldNode]", listing)
