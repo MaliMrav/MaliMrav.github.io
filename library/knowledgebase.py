@@ -3,14 +3,14 @@ knowledgebase.py
 
 The Library is the assembled, reader-facing view of catalogue projects.
 
-It combines editorial project placement with repository metadata
-without taking ownership of the source documentation.
+It combines editorial project placement with repository metadata and
+the source README without taking ownership of project documentation.
 """
 
 from dataclasses import dataclass
 
 from .project import Project
-from .repository import RepositoryMetadata
+from .repository import RepositoryMetadata, RepositoryReadme
 
 
 @dataclass(frozen=True)
@@ -19,6 +19,7 @@ class LibraryProject:
 
     project: Project
     repository: RepositoryMetadata
+    readme: RepositoryReadme | None = None
 
     @property
     def display_name(self) -> str:
@@ -37,14 +38,16 @@ class Library:
         self,
         projects: list[Project],
         repositories: dict[str, RepositoryMetadata],
+        readmes: dict[str, RepositoryReadme | None] | None = None,
     ) -> None:
         """
         Assemble projects into their primary collections.
 
         Every project must have repository metadata before the Library
-        can be assembled. The input list is sorted by display name so
-        presentation order is deterministic.
+        can be assembled. README content is optional: an empty or planned
+        repository may not publish one yet.
         """
+        readmes = readmes or {}
         assembled: dict[str, LibraryProject] = {}
 
         for project in projects:
@@ -62,6 +65,7 @@ class Library:
             assembled[project.id] = LibraryProject(
                 project=project,
                 repository=repository,
+                readme=readmes.get(project.id),
             )
 
         categories: dict[str, list[LibraryProject]] = {}

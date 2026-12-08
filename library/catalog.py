@@ -17,6 +17,7 @@ has been created.
 """
 
 from pathlib import Path
+import re
 
 import yaml
 
@@ -34,6 +35,8 @@ PROJECT_STATUSES = {
     "planned",
     "archived",
 }
+
+PROJECT_ID_PATTERN = re.compile(r"^[a-z0-9]+(?:[-_][a-z0-9]+)*$")
 
 
 class Catalog:
@@ -130,9 +133,16 @@ class Catalog:
                 raise ValueError(f"{manifest}: manifest must contain a YAML mapping")
 
             project_id = self._required_text(data, "id", manifest)
+            if not PROJECT_ID_PATTERN.fullmatch(project_id):
+                raise ValueError(
+                    f"{manifest}: field 'id' must be a lowercase project slug "
+                    "containing only letters, numbers, hyphens, or underscores"
+                )
+
             repository_id = self._required_text(data, "repository", manifest)
             category = self._required_text(data, "category", manifest)
             display_name = self._optional_text(data, "display_name", manifest)
+            status = data.get("status", "active")
 
             if category not in COLLECTION_CATEGORIES:
                 allowed = ", ".join(sorted(COLLECTION_CATEGORIES))
@@ -140,8 +150,6 @@ class Catalog:
                     f"{manifest}: unsupported category '{category}'. "
                     f"Expected one of: {allowed}"
                 )
-
-            status = data.get("status", "active")
 
             if not isinstance(status, str) or status not in PROJECT_STATUSES:
                 allowed = ", ".join(sorted(PROJECT_STATUSES))
@@ -181,21 +189,15 @@ class Catalog:
 
     @property
     def projects(self) -> list[Project]:
-        """
-        Return all discovered projects.
-        """
+        """Return all discovered projects."""
         return self._projects
 
     @property
     def count(self) -> int:
-        """
-        Return the number of discovered projects.
-        """
+        """Return the number of discovered projects."""
         return len(self._projects)
 
     @property
     def is_empty(self) -> bool:
-        """
-        True if the catalogue contains no projects.
-        """
+        """True if the catalogue contains no projects."""
         return self.count == 0

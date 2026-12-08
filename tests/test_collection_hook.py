@@ -1,5 +1,6 @@
+import sys
 import unittest
-from types import SimpleNamespace
+from types import ModuleType, SimpleNamespace
 from unittest.mock import patch
 
 from hooks import catalogue
@@ -43,8 +44,48 @@ class CollectionHookTests(unittest.TestCase):
         )
 
         self.assertNotIn(catalogue.PROJECT_LIST_MARKER, rendered)
-        self.assertIn("[archtree](https://github.com/MaliMrav/archtree)", rendered)
+        self.assertIn("[archtree](../projects/archtree.md)", rendered)
         self.assertIn("A source tree viewer for software architecture.", rendered)
+
+    def test_inserts_project_index_into_all_projects_page(self):
+        markdown = "# Projects\n\n## Project overviews\n\n<!-- library-project-index -->"
+        rendered = catalogue.on_page_markdown(markdown, self.page("projects.md"))
+
+        self.assertNotIn(catalogue.PROJECT_INDEX_MARKER, rendered)
+        self.assertIn("[archtree](projects/archtree.md)", rendered)
+
+    def test_adds_generated_project_pages_to_mkdocs_files(self):
+        class FakeFile:
+            @staticmethod
+            def generated(config, src_uri, content):
+                return SimpleNamespace(
+                    src_uri=src_uri,
+                    content=content,
+                    config=config,
+                )
+
+        mkdocs = ModuleType("mkdocs")
+        structure = ModuleType("mkdocs.structure")
+        file_module = ModuleType("mkdocs.structure.files")
+        file_module.File = FakeFile
+
+        collected = []
+        config = {"site_name": "The MaliMrav Library"}
+
+        with patch.dict(
+            sys.modules,
+            {
+                "mkdocs": mkdocs,
+                "mkdocs.structure": structure,
+                "mkdocs.structure.files": file_module,
+            },
+        ):
+            returned = catalogue.on_files(collected, config)
+
+        self.assertIs(returned, collected)
+        self.assertEqual(len(collected), 1)
+        self.assertEqual(collected[0].src_uri, "projects/archtree.md")
+        self.assertIn("# archtree", collected[0].content)
 
     def test_leaves_non_collection_pages_unchanged(self):
         markdown = "# About\n\n<!-- not a project marker -->"

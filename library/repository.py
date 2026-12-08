@@ -3,14 +3,17 @@ repository.py
 
 Represents a project's source repository.
 
-For the initial Library presentation, Repository discovers public
-GitHub metadata used by project listings. It does not clone the
-repository or copy its documentation into the Library.
+The Publisher discovers repository metadata and the repository-owned
+README. It does not clone the repository or maintain a local copy of
+project documentation.
 """
 
+from base64 import b64decode
+import binascii
 from dataclasses import dataclass
 import os
 import re
+from pathlib import PurePosixPath
 from urllib.parse import urlparse
 
 import requests
@@ -29,6 +32,15 @@ class RepositoryMetadata:
     archived: bool
 
 
+@dataclass(frozen=True)
+class RepositoryReadme:
+    """The authoritative README discovered from a GitHub repository."""
+
+    path: str
+    url: str
+    content: str
+
+
 class Repository:
     """Represents a project's source repository."""
 
@@ -38,6 +50,7 @@ class Repository:
         self._project = project
         self._location = location
         self._metadata: RepositoryMetadata | None = None
+        self._readme: RepositoryReadme | None = None
 
     @property
     def project(self):
@@ -59,14 +72,12 @@ class Repository:
         """Return metadata from the most recent discovery."""
         return self._metadata
 
-    def discover(self) -> RepositoryMetadata:
-        """
-        Discover public repository metadata through the GitHub REST API.
+    @property
+    def readme(self) -> RepositoryReadme | None:
+        """Return the README from the most recent discovery."""
+        return self._readme
 
-        A GITHUB_TOKEN environment variable may be supplied to increase
-        the API rate limit for automated builds. Public repositories can
-        otherwise be read without authentication.
-        """
+    def _repository_id(self) -> str:
         repository_id = self._project.repository_id
 
         if not isinstance(repository_id, str) or not re.fullmatch(
@@ -77,6 +88,10 @@ class Repository:
                 f"'{self._project.id}': {repository_id!r}"
             )
 
+        return repository_id
+
+    @staticmethod
+    def _headers() -> dict[str, str]:
         headers = {
             "Accept": "application/vnd.github+json",
             "X-GitHub-Api-Version": "2022-11-28",
@@ -87,10 +102,21 @@ class Repository:
         if token:
             headers["Authorization"] = f"Bearer {token}"
 
+        return headers
+
+    def discover(self) -> RepositoryMetadata:
+        """
+        Discover public repository metadata through the GitHub REST API.
+
+        A GITHUB_TOKEN environment variable may be supplied to increase
+        the API rate limit for automated builds. Public repositories can
+        otherwise be read without authentication.
+        """
+        repository_id = self._repository_id()
         url = f"{self.API_ROOT}/repos/{repository_id}"
 
         try:
-            response = requests.get(url, headers=headers, timeout=15)
+            response = requests.get(url, headers=self._headers(), timeout=15)
             response.raise_for_status()
             payload = response.json()
         except requests.RequestException as error:
@@ -172,6 +198,89 @@ class Repository:
         )
 
         return self._metadata
+
+    def discover_readme(self) -> RepositoryReadme | None:
+        """
+        Discover and decode the repository's README through GitHub.
+
+        A 404 means that the repository does not currently publish a
+        README. This is valid for an empty or planned repository.
+        """
+        repository_id = self._repository_id()
+        url = f"{self.API_ROOT}/repos/{repository_id}/readme"
+
+        try:
+            response = requests.get(url, headers=self._headers(), timeout=15)
+
+            if response.status_code == 404:
+                self._readme = None
+                return None
+
+            response.raise_for_status()
+            payload = response.json()
+        except requests.RequestException as error:
+            raise RuntimeError(
+                f"Unable to discover README for GitHub repository '{repository_id}' "
+                f"and project '{self._project.id}': {error}"
+            ) from error
+        except ValueError as error:
+            raise RuntimeError(
+                f"GitHub returned invalid README JSON for '{repository_id}'"
+            ) from error
+
+        if not isinstance(payload, dict):
+            raise RuntimeError(
+                f"GitHub returned an unexpected README response for '{repository_id}'"
+            )
+
+        path = payload.get("path")
+        readme_url = payload.get("html_url")
+        encoded_content = payload.get("content")
+        encoding = payload.get("encoding")
+
+        if not isinstance(path, str) or not path.strip():
+            raise RuntimeError(f"GitHub README response for '{repository_id}' has no path")
+
+        readme_path = PurePosixPath(path)
+        if readme_path.is_absolute() or ".." in readme_path.parts:
+            raise RuntimeError(
+                f"GitHub README response for '{repository_id}' has an invalid path"
+            )
+
+        parsed_url = urlparse(readme_url) if isinstance(readme_url, str) else None
+        expected_prefix = f"/{repository_id}/blob/".lower()
+
+        if (
+            parsed_url is None
+            or parsed_url.scheme != "https"
+            or parsed_url.netloc.lower() != "github.com"
+            or not parsed_url.path.lower().startswith(expected_prefix)
+            or parsed_url.query
+            or parsed_url.fragment
+        ):
+            raise RuntimeError(
+                f"GitHub README response for '{repository_id}' has an invalid source URL"
+            )
+
+        if not isinstance(encoded_content, str) or encoding != "base64":
+            raise RuntimeError(
+                f"GitHub README response for '{repository_id}' has unsupported content"
+            )
+
+        try:
+            compact_content = "".join(encoded_content.split())
+            content = b64decode(compact_content, validate=True).decode("utf-8")
+        except (binascii.Error, UnicodeDecodeError, ValueError) as error:
+            raise RuntimeError(
+                f"GitHub returned invalid README content for '{repository_id}'"
+            ) from error
+
+        self._readme = RepositoryReadme(
+            path=path,
+            url=readme_url,
+            content=content,
+        )
+        return self._readme
 
     def fetch(self) -> None:
         """
