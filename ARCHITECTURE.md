@@ -154,7 +154,7 @@ The Publisher retrieves:
 
 The selected entry points are:
 
-- `docs/index.md`, `docs/README.md`, and README files beneath `docs/`
+- `docs/index.md`, `docs/README.md`, top-level Markdown guides beneath `docs/`, and README files in documentation subdirectories
 - README files beneath `hardware/`
 - selected root-level resources such as `ARCHITECTURAL_HISTORY.md`, `CHANGELOG.md`, `ROADMAP.md`, `CONTRIBUTING.md`, `LICENSE`, and `Philosophy.md`
 
@@ -191,7 +191,7 @@ Output:
 
 ## Stage 5 — Assemble the Library
 
-Combine the catalogue's editorial metadata with repository-derived metadata and README content.
+Combine the catalogue's editorial metadata with repository-derived metadata, README content, and curated documentation links.
 
 Group projects by their primary collection and resolve explicit relationships.
 
