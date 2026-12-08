@@ -2,43 +2,26 @@
 """
 publish.py
 
-Entry point for the MaliMrav Library Publisher.
+Build the MaliMrav Library site.
 
-The publisher assembles the MaliMrav Library from the
-catalogue of participating projects.
-
-Responsibilities
-----------------
-This file intentionally contains almost no implementation.
-
-Its only responsibility is to create the Publisher and
-start the publication pipeline.
-
-All publication logic belongs inside the library package.
-
-Architecture
-------------
-publish.py
-      │
-      ▼
-Publisher
-      │
-      ├── Registry
-      ├── Catalog
-      ├── Library
-      └── Project
+The MkDocs hook loads the catalogue, discovers repository metadata,
+and inserts project entries into their collection pages. This script
+is a small command-line entry point for that build.
 """
 
-from library.publisher import Publisher
+from pathlib import Path
+import subprocess
+import sys
+
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def main() -> int:
-    """
-    Execute the publication pipeline.
-    """
-    publisher = Publisher()
-    publisher.run()
-    return 0
+    """Build the static Library site with MkDocs."""
+    command = [sys.executable, "-m", "mkdocs", "build"]
+    result = subprocess.run(command, cwd=ROOT, check=False)
+    return result.returncode
 
 
 if __name__ == "__main__":
