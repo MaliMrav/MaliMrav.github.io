@@ -3,6 +3,7 @@ from pathlib import Path
 from .catalog import Catalog
 from .knowledgebase import Library
 from .registry import Registry
+from .repository import RepositoryMetadata
 
 
 class Publisher:
@@ -21,7 +22,7 @@ class Publisher:
         self.registry = Registry(self.root / "catalog")
         self.catalog = Catalog()
         self.library = Library()
-        self.repository_metadata = {}
+        self.repository_metadata: dict[str, RepositoryMetadata] = {}
 
     def discover_catalogue(self) -> None:
         """Read and validate the project manifests."""
@@ -55,12 +56,3 @@ class Publisher:
         self.fetch_repositories()
         self.assemble_library()
         return self.library
-
-    def run(self) -> None:
-        """
-        Run the currently implemented discovery and assembly pipeline.
-
-        Site generation and deployment are intentionally not triggered
-        here; MkDocs owns the site build.
-        """
-        self.prepare_library()
