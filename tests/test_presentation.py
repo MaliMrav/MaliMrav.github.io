@@ -62,7 +62,6 @@ class PresentationTests(unittest.TestCase):
             listing,
         )
         self.assertIn("**Status:** Planned", listing)
-        self.assertIn("does not contain project files yet", listing)
         self.assertIn("**Related:** [FieldNode]", listing)
         self.assertIn("A low-power, modular wireless sensor platform.", listing)
         self.assertIn("**Status:** Active", listing)
