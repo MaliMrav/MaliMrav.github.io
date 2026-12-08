@@ -32,8 +32,8 @@ def render_collection(
     Render the project entries assigned to one collection.
 
     Repository descriptions are treated as plain text, not trusted
-    Markdown. Links are restricted to GitHub repository URLs discovered
-    from the GitHub API.
+    Markdown. Links are generated from the canonical GitHub repository
+    URLs returned by the GitHub API.
     """
     if not projects:
         return "_No projects are currently assigned to this collection._"
@@ -49,7 +49,7 @@ def render_collection(
         )
 
         section = [
-            f"### [{title}](<{repository.url}>)",
+            f"### [{title}]({repository.url})",
             "",
             description,
             "",
@@ -76,7 +76,7 @@ def render_collection(
 
             related_title = _escape_markdown(related_entry.display_name)
             related_url = related_entry.repository.url
-            related.append(f"[{related_title}](<{related_url}>)")
+            related.append(f"[{related_title}]({related_url})")
 
         if related:
             section.extend([
@@ -84,7 +84,7 @@ def render_collection(
                 f"**Related:** {', '.join(related)}",
             ])
 
-        section.extend(["", f"[Open repository](<{repository.url}>)"])
+        section.extend(["", f"[Open repository]({repository.url})"])
         sections.append("\n".join(section))
 
     return "\n\n---\n\n".join(sections)
