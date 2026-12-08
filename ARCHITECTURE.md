@@ -23,10 +23,10 @@ Its responsibility is transformation, not authorship.
 The Publisher has five responsibilities.
 
 - Discover participating projects.
-- Retrieve project documentation.
-- Transform project structure into Library structure.
-- Generate a consistent navigation experience.
-- Publish the resulting documentation.
+- Retrieve repository metadata and, in a later stage, project documentation.
+- Transform project information into Library structure.
+- Generate a consistent reader-facing experience.
+- Prepare the site for publication.
 
 Everything else belongs to either the Projects or the Library.
 
@@ -36,23 +36,15 @@ Everything else belongs to either the Projects or the Library.
 
 ## Stateless
 
-The Publisher owns no documentation.
+The Publisher owns no project documentation.
 
-Every build starts from the project repositories.
-
-The output is generated from scratch.
-
-Nothing is edited in place.
-
----
+Catalogue metadata and repository metadata are read at build time. The generated Library is presentation output, not a second source of truth.
 
 ## Deterministic
 
-Given the same catalogue and the same project revisions, the Publisher must always produce the same Library.
+Given the same catalogue and the same repository metadata, the Publisher must produce the same Library presentation.
 
-Builds should be reproducible.
-
----
+Collection ordering is explicit and stable.
 
 ## Non-Invasive
 
@@ -60,9 +52,7 @@ Projects do not change to satisfy the Publisher.
 
 The Publisher adapts to projects.
 
-The catalogue is the only integration point.
-
----
+The catalogue is the editorial integration point.
 
 ## Knowledge Mapping
 
@@ -74,14 +64,13 @@ For example:
 
 | Project Concept | Library Concept |
 |----------------|-----------------|
-| README | Overview |
-| ARCHITECTURAL_HISTORY | Architecture Journey |
-| ARCHITECTURE | Current Architecture |
-| docs/reference | Reference |
-| docs/roadmap | Roadmap |
-| CHANGELOG | Changelog |
+| GitHub repository name | Project display name |
+| GitHub repository description | Project summary |
+| Catalogue category | Primary collection |
+| Catalogue status | Lifecycle status |
+| Catalogue relationships | Related projects |
 
-The Library presents knowledge rather than repositories.
+Project README, architecture, reference, roadmap, and changelog material remain in their source repositories. Importing and mapping those documents is a later Publisher capability.
 
 ---
 
@@ -94,19 +83,16 @@ The Library presents knowledge rather than repositories.
             Project Discovery
                       │
                       ▼
-           Repository Retrieval
+          GitHub Metadata Lookup
                       │
                       ▼
-            Project Inspection
+            Library Assembly
                       │
                       ▼
-             Knowledge Mapping
+          Collection Presentation
                       │
                       ▼
-        Ephemeral Library Assembly
-                      │
-                      ▼
-          Navigation Generation
+             MkDocs Build Hook
                       │
                       ▼
                MkDocs Build
@@ -115,65 +101,57 @@ The Library presents knowledge rather than repositories.
              GitHub Pages Site
 ```
 
-The output of one stage becomes the input of the next.
+The current presentation path discovers repository metadata and inserts catalogue-driven project listings into the collection pages during the MkDocs build.
 
-Each stage has a single responsibility.
+It does not clone repositories or copy their README and documentation.
 
 ---
 
 # Build Pipeline
 
-The Publisher operates as a pipeline.
-
 ## Stage 1 — Discover Catalogue
 
-Read every project manifest.
-
-Determine which repositories participate in the current build.
+Read every project manifest and validate the Library metadata.
 
 Output:
 
 - Project registry
+- Project placement and relationships
 
----
+## Stage 2 — Discover Repository Metadata
 
-## Stage 2 — Retrieve Projects
+For each catalogue project, query the public GitHub repository API.
 
-Obtain the source for every participating repository.
+The current implementation reads:
 
-Initially this may use local checkouts.
+- repository name
+- repository description
+- canonical repository URL
+- topics
+- archived state
+- repository size (used to identify an empty repository)
 
-Later versions may clone repositories automatically.
+A `GITHUB_TOKEN` environment variable may be supplied to authenticate API requests and increase the available rate limit. Public repositories can otherwise be read without authentication.
 
 Output:
 
-- Repository working copies
+- Repository metadata for each project
 
----
+This stage does not clone source repositories.
 
-## Stage 3 — Inspect Projects
+## Stage 3 — Discover Project Knowledge
 
-Discover documentation provided by each project.
+This is a future stage.
 
-Examples include:
-
-- README
-- Architecture
-- Reference
-- Roadmap
-- Changelog
-
-The Publisher discovers rather than assumes.
+The Publisher will inspect project repositories and discover their README, architecture, reference, roadmap, changelog, licence, and release information.
 
 Output:
 
 - Project document model
 
----
-
 ## Stage 4 — Knowledge Mapping
 
-Translate project documentation into Library concepts.
+Translate discovered project documentation into Library concepts.
 
 For example:
 
@@ -181,7 +159,7 @@ For example:
 README
         │
         ▼
-Overview
+Project Overview
 ```
 
 The mapping is semantic rather than structural.
@@ -190,45 +168,33 @@ Output:
 
 - Library document model
 
----
-
 ## Stage 5 — Assemble the Library
 
-Construct a temporary documentation tree representing the complete Library.
+Combine the catalogue's editorial metadata with repository-derived project metadata.
 
-This build tree exists only for the duration of the build.
-
-Projects remain untouched.
+Group projects by their primary collection and resolve explicit relationships.
 
 Output:
 
-- Ephemeral documentation tree
+- Assembled Library model
 
----
+## Stage 6 — Present and Build
 
-## Stage 6 — Generate Navigation
+The MkDocs hook obtains the assembled Library before page rendering.
 
-Build the Library navigation automatically.
+It inserts each project's discovered name, description, status, and repository link into the appropriate collection page. Related projects are linked from their catalogue relationships.
 
-Navigation is derived from the Information Architecture rather than from repository layouts.
+MkDocs then renders the complete static site.
 
 Output:
 
-- mkdocs.yml
-- Navigation pages
-- Project catalogue
-
----
+- Collection pages populated from the catalogue
 
 ## Stage 7 — Publish
 
-Invoke MkDocs to generate the static site.
+Deployment is outside the current implementation.
 
-Deploy the generated site to GitHub Pages.
-
-Output:
-
-- Published Library
+The generated static site can be deployed through the configured GitHub Pages workflow or another publication mechanism.
 
 ---
 
@@ -237,12 +203,12 @@ Output:
 ```
 Projects
     │
-    │ Own documentation
+    │ Own source and technical knowledge
     ▼
 
 Publisher
     │
-    │ Owns transformation
+    │ Discovers and transforms
     ▼
 
 Library
@@ -263,13 +229,14 @@ The Publisher architecture intentionally separates responsibilities into indepen
 
 Future enhancements may include:
 
-- incremental builds
 - repository caching
+- README and documentation discovery
+- architecture and reference mapping
 - release discovery
 - search indexing
 - cross-project relationships
-- automatic article generation
 - downloadable release catalogues
+- automated deployment
 
 These features extend individual stages without changing the overall architecture.
 
@@ -282,8 +249,9 @@ The Publisher is successful when:
 - Projects remain autonomous.
 - Documentation has a single source of truth.
 - The Library remains consistent.
-- Navigation is generated automatically.
-- Adding a new project requires only a catalogue entry.
-- Every build can be reproduced from source.
+- Collection placement comes from the catalogue.
+- Project facts come from their repositories.
+- Adding a project requires a catalogue entry and no hand-edited shelf listing.
+- Every build can be reproduced from the same catalogue and repository metadata.
 
 The Publisher exists to make independent projects feel like one coherent Library.
