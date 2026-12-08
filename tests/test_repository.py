@@ -39,7 +39,7 @@ class RepositoryTests(unittest.TestCase):
         self.assertEqual(metadata.full_name, "MaliMrav/Telemetry")
         self.assertEqual(metadata.description, "An embedded observability framework.")
         self.assertEqual(metadata.topics, ("embedded-systems", "iot"))
-        self.assertFalse(metadata.is_empty)
+        self.assertEqual(metadata.size, 1200)
         self.assertFalse(metadata.archived)
         self.assertIs(repository.metadata, metadata)
 
@@ -50,7 +50,7 @@ class RepositoryTests(unittest.TestCase):
         )
 
     @patch("library.repository.requests.get")
-    def test_identifies_empty_repository(self, get):
+    def test_preserves_zero_repository_size(self, get):
         response = Mock()
         response.raise_for_status.return_value = None
         response.json.return_value = {
@@ -73,7 +73,7 @@ class RepositoryTests(unittest.TestCase):
             )
         ).discover()
 
-        self.assertTrue(metadata.is_empty)
+        self.assertEqual(metadata.size, 0)
 
     @patch("library.repository.requests.get")
     def test_wraps_github_request_errors(self, get):
