@@ -1,5 +1,6 @@
 id: fieldgateway
 repository: MaliMrav/fieldgateway
+display_name: FieldGateway
 category: embedded-connected-systems
 status: planned
 relationships:
