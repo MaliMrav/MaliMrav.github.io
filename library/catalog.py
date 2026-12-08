@@ -7,13 +7,13 @@ Responsibilities
 ----------------
 - Read manifest files.
 - Parse YAML.
+- Validate editorial catalogue metadata.
 - Construct Project objects.
+- Validate relationships between catalogue entries.
 
-The Catalog does not know anything about Git,
-MkDocs or publishing.
-
-Its responsibility ends once a collection of
-Project objects has been created.
+The Catalog does not know anything about Git, MkDocs or publishing.
+Its responsibility ends once a valid collection of Project objects
+has been created.
 """
 
 from pathlib import Path
@@ -23,33 +23,145 @@ import yaml
 from .project import Project
 
 
+COLLECTION_CATEGORIES = {
+    "embedded-connected-systems",
+    "developer-tools",
+    "infrastructure-operations",
+}
+
+PROJECT_STATUSES = {
+    "active",
+    "planned",
+    "archived",
+}
+
+
 class Catalog:
     """
     Represents the Library catalogue.
 
-    The catalogue transforms manifest files into
-    Project objects.
+    The catalogue transforms manifest files into validated Project
+    objects. A failed discovery never leaves a partially populated
+    catalogue behind.
     """
 
     def __init__(self):
         self._projects: list[Project] = []
 
-    def discover(self, manifests: list[Path]) -> None:
-        """
-        Discover Project objects from manifest files.
-        """
-        self._projects = []
+    @staticmethod
+    def _required_text(data: dict, field: str, manifest: Path) -> str:
+        value = data.get(field)
 
-        for manifest in manifests:
-
-            data = yaml.safe_load(manifest.read_text()) or {}
-
-            project = Project(
-                id=data["id"],
-                repository_id=data["repository"],
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(
+                f"{manifest}: required field '{field}' must be a non-empty string"
             )
 
-            self._projects.append(project)
+        return value.strip()
+
+    @staticmethod
+    def _relationships(data: dict, manifest: Path, project_id: str) -> tuple[str, ...]:
+        values = data.get("relationships", [])
+
+        if not isinstance(values, list):
+            raise ValueError(
+                f"{manifest}: field 'relationships' must be a list of project IDs"
+            )
+
+        relationships = []
+
+        for value in values:
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError(
+                    f"{manifest}: relationships must contain non-empty project IDs"
+                )
+
+            relationship = value.strip()
+
+            if relationship == project_id:
+                raise ValueError(
+                    f"{manifest}: project '{project_id}' cannot relate to itself"
+                )
+
+            if relationship in relationships:
+                raise ValueError(
+                    f"{manifest}: duplicate relationship '{relationship}'"
+                )
+
+            relationships.append(relationship)
+
+        return tuple(relationships)
+
+    def discover(self, manifests: list[Path]) -> None:
+        """
+        Discover and validate Project objects from manifest files.
+
+        Raises
+        ------
+        ValueError
+            If a manifest is malformed, contains unsupported metadata,
+            duplicates an ID, or refers to an unknown relationship.
+        """
+        self._projects = []
+        projects: list[Project] = []
+        known_ids: set[str] = set()
+
+        for manifest in manifests:
+            try:
+                data = yaml.safe_load(manifest.read_text())
+            except yaml.YAMLError as error:
+                raise ValueError(f"{manifest}: invalid YAML: {error}") from error
+
+            if not isinstance(data, dict):
+                raise ValueError(f"{manifest}: manifest must contain a YAML mapping")
+
+            project_id = self._required_text(data, "id", manifest)
+            repository_id = self._required_text(data, "repository", manifest)
+            category = self._required_text(data, "category", manifest)
+
+            if category not in COLLECTION_CATEGORIES:
+                allowed = ", ".join(sorted(COLLECTION_CATEGORIES))
+                raise ValueError(
+                    f"{manifest}: unsupported category '{category}'. "
+                    f"Expected one of: {allowed}"
+                )
+
+            status = data.get("status", "active")
+
+            if not isinstance(status, str) or status not in PROJECT_STATUSES:
+                allowed = ", ".join(sorted(PROJECT_STATUSES))
+                raise ValueError(
+                    f"{manifest}: unsupported status '{status}'. "
+                    f"Expected one of: {allowed}"
+                )
+
+            if project_id in known_ids:
+                raise ValueError(
+                    f"{manifest}: duplicate project ID '{project_id}'"
+                )
+
+            relationships = self._relationships(data, manifest, project_id)
+
+            project = Project(
+                id=project_id,
+                repository_id=repository_id,
+                category=category,
+                status=status,
+                relationships=relationships,
+            )
+
+            known_ids.add(project_id)
+            projects.append(project)
+
+        for project in projects:
+            for relationship in project.relationships:
+                if relationship not in known_ids:
+                    raise ValueError(
+                        f"project '{project.id}' refers to unknown project "
+                        f"'{relationship}'"
+                    )
+
+        self._projects = projects
 
     @property
     def projects(self) -> list[Project]:
@@ -61,7 +173,7 @@ class Catalog:
     @property
     def count(self) -> int:
         """
-        Return the number of projects.
+        Return the number of discovered projects.
         """
         return len(self._projects)
 
