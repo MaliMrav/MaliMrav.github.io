@@ -87,7 +87,7 @@ class PresentationTests(unittest.TestCase):
             library,
         )
 
-        self.assertIn(r"A \\*tool\\* with \\[unsafe\\]\\(link\\) text.", listing)
+        self.assertIn(r"A \*tool\* with \[unsafe\]\(link\) text.", listing)
 
     def test_renders_empty_collection_message(self):
         self.assertEqual(
@@ -167,7 +167,7 @@ A reusable wireless sensor platform.
         self.assertIn("[Example](images/example.png)", page)
         self.assertIn("## This is code, not a heading", page)
         self.assertIn("[FieldGateway](fieldgateway.md)", page)
-        self.assertNotIn("# FieldNode\\n\\nA reusable", page)
+        self.assertNotIn("# FieldNode\n\nA reusable", page)
 
     def test_renders_a_clear_placeholder_for_a_project_without_readme(self):
         project = Project(
