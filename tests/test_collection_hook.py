@@ -37,7 +37,7 @@ class CollectionHookTests(unittest.TestCase):
         return SimpleNamespace(file=SimpleNamespace(src_uri=src_uri))
 
     def test_inserts_project_listing_into_collection_page(self):
-        markdown = "# Developer Tools\\n\\n## Projects\\n\\n<!-- library-project-list -->"
+        markdown = "# Developer Tools\n\n## Projects\n\n<!-- library-project-list -->"
         rendered = catalogue.on_page_markdown(
             markdown,
             self.page("collections/developer-tools.md"),
@@ -48,7 +48,7 @@ class CollectionHookTests(unittest.TestCase):
         self.assertIn("A source tree viewer for software architecture.", rendered)
 
     def test_inserts_project_index_into_all_projects_page(self):
-        markdown = "# Projects\\n\\n## Project overviews\\n\\n<!-- library-project-index -->"
+        markdown = "# Projects\n\n## Project overviews\n\n<!-- library-project-index -->"
         rendered = catalogue.on_page_markdown(markdown, self.page("projects.md"))
 
         self.assertNotIn(catalogue.PROJECT_INDEX_MARKER, rendered)
@@ -88,7 +88,7 @@ class CollectionHookTests(unittest.TestCase):
         self.assertIn("# archtree", collected[0].content)
 
     def test_leaves_non_collection_pages_unchanged(self):
-        markdown = "# About\\n\\n<!-- not a project marker -->"
+        markdown = "# About\n\n<!-- not a project marker -->"
 
         self.assertEqual(
             catalogue.on_page_markdown(markdown, self.page("about/index.md")),
