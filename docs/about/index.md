@@ -20,4 +20,10 @@ The Library does not replace those repositories or maintain competing copies of 
 
 Helping curious people understand why.
 
-The goal is not to make every project look the same. It is to make different kinds of work easier to explore, while preserving the independence and character of each project.
+## Knowledge should awaken curiosity
+
+The Library is not here simply to deliver finished answers. It should help readers become curious enough to ask their own questions, explore unfamiliar ideas, experiment, and reach their own understanding.
+
+We aim to explain not only what we build, but why we build it that way. That means sharing the thinking behind decisions, the constraints and trade-offs we encounter, what works, what does not, and what we are still trying to understand.
+
+A good explanation should be a starting point for discovery. The goal is not to tell people what to think, but to give them the knowledge and confidence to think, question, and discover for themselves.
