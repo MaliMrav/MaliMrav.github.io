@@ -24,15 +24,15 @@ CATEGORY_LABELS = {
 
 def _escape_markdown(value: str) -> str:
     """Escape repository-supplied plain text before placing it in Markdown."""
-    special = "\\\\" + chr(96) + "*_{}[]<>()#+!|"
+    special = "\\" + chr(96) + "*_{}[]<>()#+!|"
     escaped = []
 
     for character in value:
         if character in special:
-            escaped.append("\\\\")
+            escaped.append("\\")
         escaped.append(character)
 
-    return "".join(escaped).replace("\\n", " ").replace("\\r", " ").strip()
+    return "".join(escaped).replace("\n", " ").replace("\r", " ").strip()
 
 
 def _rewrite_target(target: str, readme: RepositoryReadme, image: bool = False) -> str:
@@ -80,23 +80,23 @@ def _rewrite_target(target: str, readme: RepositoryReadme, image: bool = False) 
 
 
 _FENCED_BLOCK = re.compile(
-    r"(?ms)^ {0,3}(?P<fence>\\x60{3,}|~{3,})[^\\n]*\\n.*?^ {0,3}(?P=fence)[ \\t]*$"
+    r"(?ms)^ {0,3}(?P<fence>\x60{3,}|~{3,})[^\n]*\n.*?^ {0,3}(?P=fence)[ \t]*$"
 )
 _MARKDOWN_LINK = re.compile(
-    r"(?P<image>!)?\\[(?P<label>[^\\]]*)\\]"
-    r"\\((?P<destination><[^>]+>|[^)\\s]+)(?P<title>\\s+(?:\\"[^\\"]*\\"|'[^']*'))?\\)"
+    r"(?P<image>!)?\[(?P<label>[^\]]*)\]"
+    r"\((?P<destination><[^>]+>|[^)\s]+)(?P<title>\s+(?:\"[^\"]*\"|'[^']*'))?\)"
 )
 _REFERENCE_LINK = re.compile(
-    r"(?m)^(?P<prefix>\\s*\\[[^\\]]+\\]:\\s*)"
-    r"(?P<destination><[^>]+>|\\S+)(?P<suffix>.*)$"
+    r"(?m)^(?P<prefix>\s*\[[^\]]+\]:\s*)"
+    r"(?P<destination><[^>]+>|\S+)(?P<suffix>.*)$"
 )
 _HTML_URL = re.compile(
-    r"\\b(?P<attribute>src|href)(?P<equals>\\s*=\\s*)"
-    r"(?P<quote>[\\"'])(?P<destination>.*?)(?P=quote)",
+    r"\b(?P<attribute>src|href)(?P<equals>\s*=\s*)"
+    r"(?P<quote>[\"'])(?P<destination>.*?)(?P=quote)",
     re.IGNORECASE,
 )
 _EVENT_HANDLER = re.compile(
-    r"\\s+on[a-z][\\w:-]*\\s*=\\s*(?:\\"[^\\"]*\\"|'[^']*'|[^\\s>]+)",
+    r"\s+on[a-z][\w:-]*\s*=\s*(?:\"[^\"]*\"|'[^']*'|[^\s>]+)",
     re.IGNORECASE,
 )
 
@@ -105,11 +105,11 @@ def _transform_readme_text(text: str, readme: RepositoryReadme) -> str:
     """Rewrite local document and image references and remove active HTML."""
     for tag in ("script", "style", "iframe", "object", "embed", "svg", "form"):
         text = re.sub(
-            rf"(?is)<{tag}\\b[^>]*>.*?</{tag}\\s*>",
+            rf"(?is)<{tag}\b[^>]*>.*?</{tag}\s*>",
             "",
             text,
         )
-        text = re.sub(rf"(?is)<{tag}\\b[^>]*/?>", "", text)
+        text = re.sub(rf"(?is)<{tag}\b[^>]*/?>", "", text)
 
     text = _EVENT_HANDLER.sub("", text)
 
@@ -174,7 +174,7 @@ def _rewrite_readme_links(markdown: str, readme: RepositoryReadme) -> str:
 def _remove_readme_title(markdown: str) -> str:
     """Remove the source README H1 because the Library supplies the page title."""
     return re.sub(
-        r"\\A(?:\\ufeff)?#\\s+[^\\n]*(?:\\n+|$)",
+        r"\A(?:\ufeff)?#\s+[^\n]*(?:\n+|$)",
         "",
         markdown,
         count=1,
@@ -183,7 +183,7 @@ def _remove_readme_title(markdown: str) -> str:
 
 def _shift_readme_headings(markdown: str) -> str:
     """Move source README headings down one level beneath the Library page title."""
-    heading = re.compile(r"(?m)^( {0,3})(#{1,6})([ \\t]+.*)$")
+    heading = re.compile(r"(?m)^( {0,3})(#{1,6})([ \t]+.*)$")
 
     def shift(match):
         level = min(len(match.group(2)) + 1, 6)
@@ -251,9 +251,9 @@ def render_collection(
             "",
             f"[Open repository]({repository.url})",
         ])
-        sections.append("\\n".join(section))
+        sections.append("\n".join(section))
 
-    return "\\n\\n---\\n\\n".join(sections)
+    return "\n\n---\n\n".join(sections)
 
 
 def render_project_index(projects: tuple[ProjectEntry, ...]) -> str:
@@ -275,11 +275,11 @@ def render_project_index(projects: tuple[ProjectEntry, ...]) -> str:
         )
         entries.append(
             f"- [{title}](projects/{entry.project.id}.md) — "
-            f"{description}  \\n  "
+            f"{description}  \n  "
             f"<small>{category} · {status}</small>"
         )
 
-    return "\\n".join(entries)
+    return "\n".join(entries)
 
 
 def render_project(entry: ProjectEntry, library: Library) -> str:
@@ -335,4 +335,4 @@ def render_project(entry: ProjectEntry, library: Library) -> str:
         else:
             sections.append("_The source README is currently empty._")
 
-    return "\\n".join(sections).strip() + "\\n"
+    return "\n".join(sections).strip() + "\n"
