@@ -6,6 +6,12 @@ catalogue-driven project listings into their collection pages.
 """
 
 from pathlib import Path
+import sys
+
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 from library.presentation import render_collection
 from library.publisher import Publisher
@@ -30,8 +36,7 @@ def on_pre_build(config):
     """
     global _library
 
-    root = Path(__file__).resolve().parents[1]
-    publisher = Publisher(root=root)
+    publisher = Publisher(root=ROOT)
     _library = publisher.prepare_library()
 
 
