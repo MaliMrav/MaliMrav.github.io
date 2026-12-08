@@ -27,7 +27,7 @@ class PublisherTests(unittest.TestCase):
                         "/blob/main/README.md"
                     ),
                     "content": base64.b64encode(
-                        f"# {repository_name}\\n\\nSource README.".encode()
+                        f"# {repository_name}\n\nSource README.".encode()
                     ).decode(),
                     "encoding": "base64",
                 }
@@ -73,7 +73,7 @@ class PublisherTests(unittest.TestCase):
         self.assertIsNone(fieldgateway.readme)
 
         telemetry = library.get_project("telemetry")
-        self.assertEqual(telemetry.readme.content, "# Telemetry\\n\\nSource README.")
+        self.assertEqual(telemetry.readme.content, "# Telemetry\n\nSource README.")
 
 
 if __name__ == "__main__":
