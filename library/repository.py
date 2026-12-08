@@ -28,11 +28,6 @@ class RepositoryMetadata:
     size: int
     archived: bool
 
-    @property
-    def is_empty(self) -> bool:
-        """True when GitHub reports no repository content."""
-        return self.size == 0
-
 
 class Repository:
     """Represents a project's source repository."""
