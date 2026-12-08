@@ -338,6 +338,10 @@ class Repository:
                 )
                 return "Documentation", title
 
+            if len(relative_parts) == 1:
+                title = candidate.stem.replace("-", " ").replace("_", " ").title()
+                return "Documentation", title
+
             return None
 
         if lowered.startswith("hardware/") and candidate.name.casefold() == "readme.md":
@@ -448,7 +452,11 @@ class Repository:
         seen_paths: set[str] = set()
 
         for item in tree:
-            if not isinstance(item, dict) or item.get("type") != "blob":
+            if (
+                not isinstance(item, dict)
+                or item.get("type") != "blob"
+                or item.get("mode") == "120000"
+            ):
                 continue
 
             path = item.get("path")
