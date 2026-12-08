@@ -14,7 +14,7 @@ from dataclasses import dataclass
 import os
 import re
 from pathlib import PurePosixPath
-from urllib.parse import urlparse
+from urllib.parse import quote, urlparse
 
 import requests
 
@@ -30,6 +30,7 @@ class RepositoryMetadata:
     topics: tuple[str, ...]
     size: int
     archived: bool
+    default_branch: str = "main"
 
 
 @dataclass(frozen=True)
@@ -39,6 +40,16 @@ class RepositoryReadme:
     path: str
     url: str
     content: str
+
+
+@dataclass(frozen=True)
+class RepositoryDocument:
+    """A useful documentation or resource entry discovered in a repository."""
+
+    path: str
+    title: str
+    group: str
+    url: str
 
 
 class Repository:
@@ -51,6 +62,7 @@ class Repository:
         self._location = location
         self._metadata: RepositoryMetadata | None = None
         self._readme: RepositoryReadme | None = None
+        self._documents: tuple[RepositoryDocument, ...] = ()
 
     @property
     def project(self):
@@ -76,6 +88,11 @@ class Repository:
     def readme(self) -> RepositoryReadme | None:
         """Return the README from the most recent discovery."""
         return self._readme
+
+    @property
+    def documents(self) -> tuple[RepositoryDocument, ...]:
+        """Return the useful documentation entries from the most recent discovery."""
+        return self._documents
 
     def _repository_id(self) -> str:
         repository_id = self._project.repository_id
@@ -141,6 +158,7 @@ class Repository:
         size = payload.get("size")
         topics = payload.get("topics", [])
         archived = payload.get("archived", False)
+        default_branch = payload.get("default_branch", "main")
 
         if not isinstance(name, str) or not name.strip():
             raise RuntimeError(f"GitHub response for '{repository_id}' has no name")
@@ -187,6 +205,15 @@ class Repository:
                 f"GitHub response for '{repository_id}' has an invalid archived value"
             )
 
+        if (
+            not isinstance(default_branch, str)
+            or not default_branch.strip()
+            or any(character.isspace() or ord(character) < 32 for character in default_branch)
+        ):
+            raise RuntimeError(
+                f"GitHub response for '{repository_id}' has an invalid default branch"
+            )
+
         self._metadata = RepositoryMetadata(
             name=name.strip(),
             full_name=full_name,
@@ -195,6 +222,7 @@ class Repository:
             topics=tuple(topics),
             size=size,
             archived=archived,
+            default_branch=default_branch.strip(),
         )
 
         return self._metadata
@@ -281,6 +309,201 @@ class Repository:
             content=content,
         )
         return self._readme
+
+
+    @staticmethod
+    def _document_details(path: str) -> tuple[str, str] | None:
+        """Return the display group and title for a useful repository document."""
+        from pathlib import PurePosixPath
+
+        candidate = PurePosixPath(path)
+        parts = candidate.parts
+        lowered = path.casefold()
+
+        if lowered.startswith("docs/") and candidate.suffix.casefold() == ".md":
+            relative_parts = parts[1:]
+            filename = relative_parts[-1].casefold()
+
+            if filename == "index.md":
+                return "Documentation", "Documentation index"
+
+            if filename == "readme.md":
+                if len(relative_parts) == 1:
+                    return "Documentation", "Documentation overview"
+
+                directory_parts = relative_parts[:-1]
+                title = " / ".join(
+                    part.replace("-", " ").replace("_", " ").title()
+                    for part in directory_parts
+                )
+                return "Documentation", title
+
+            if len(relative_parts) == 1:
+                title = candidate.stem.replace("-", " ").replace("_", " ").title()
+                if title.casefold() == "architecture":
+                    title = "Architecture guide"
+                return "Documentation", title
+
+            return None
+
+        if lowered.startswith("hardware/") and candidate.name.casefold() == "readme.md":
+            directory_parts = parts[1:-1]
+            if not directory_parts:
+                return "Hardware", "Hardware overview"
+
+            title = " / ".join(
+                part.replace("-", " ").replace("_", " ").title()
+                for part in directory_parts
+            )
+            return "Hardware", title
+
+        root_resources = {
+            "architectural_history.md": ("Project resources", "Architectural history"),
+            "changelog.md": ("Project resources", "Changelog"),
+            "changelog": ("Project resources", "Changelog"),
+            "changes.md": ("Project resources", "Changes"),
+            "history.md": ("Project resources", "Project history"),
+            "roadmap.md": ("Project resources", "Roadmap"),
+            "contributing.md": ("Project resources", "Contributing"),
+            "license": ("Project resources", "Licence"),
+            "license.md": ("Project resources", "Licence"),
+            "license.txt": ("Project resources", "Licence"),
+            "philosophy.md": ("Project resources", "Project philosophy"),
+            "code_of_conduct.md": ("Project resources", "Code of conduct"),
+            "security.md": ("Project resources", "Security policy"),
+        }
+
+        if len(parts) == 1:
+            return root_resources.get(candidate.name.casefold())
+
+        return None
+
+    def discover_documents(
+        self,
+        default_branch: str | None = None,
+    ) -> tuple[RepositoryDocument, ...]:
+        """
+        Discover documentation entry points from the Git repository tree.
+
+        Only documentation landing pages, hardware README files, and
+        selected top-level project resources are exposed. Individual
+        implementation files and the repository README are not copied
+        or listed here; all links point to their source in GitHub.
+        """
+        repository_id = self._repository_id()
+        branch = default_branch or (
+            self._metadata.default_branch if self._metadata else "main"
+        )
+
+        if (
+            not isinstance(branch, str)
+            or not branch.strip()
+            or any(character.isspace() or ord(character) < 32 for character in branch)
+        ):
+            raise ValueError(
+                f"Invalid default branch for project '{self._project.id}': {branch!r}"
+            )
+
+        branch = branch.strip()
+        encoded_branch = quote(branch, safe="")
+        url = f"{self.API_ROOT}/repos/{repository_id}/git/trees/{encoded_branch}"
+
+        try:
+            response = requests.get(
+                url,
+                headers=self._headers(),
+                params={"recursive": "1"},
+                timeout=20,
+            )
+
+            # GitHub returns 409 when the repository has no Git objects yet.
+            if response.status_code == 409:
+                self._documents = ()
+                return self._documents
+
+            response.raise_for_status()
+            payload = response.json()
+        except requests.RequestException as error:
+            raise RuntimeError(
+                f"Unable to discover documentation for GitHub repository "
+                f"'{repository_id}' and project '{self._project.id}': {error}"
+            ) from error
+        except ValueError as error:
+            raise RuntimeError(
+                f"GitHub returned invalid repository tree JSON for '{repository_id}'"
+            ) from error
+
+        if not isinstance(payload, dict):
+            raise RuntimeError(
+                f"GitHub returned an unexpected repository tree for '{repository_id}'"
+            )
+
+        if payload.get("truncated") is True:
+            raise RuntimeError(
+                f"GitHub returned a truncated repository tree for '{repository_id}'; "
+                "documentation discovery cannot be considered complete"
+            )
+
+        tree = payload.get("tree")
+        if not isinstance(tree, list):
+            raise RuntimeError(
+                f"GitHub repository tree for '{repository_id}' has no valid tree list"
+            )
+
+        documents = []
+        seen_paths: set[str] = set()
+
+        for item in tree:
+            if (
+                not isinstance(item, dict)
+                or item.get("type") != "blob"
+                or item.get("mode") == "120000"
+            ):
+                continue
+
+            path = item.get("path")
+            if not isinstance(path, str) or not path:
+                continue
+
+            details = self._document_details(path)
+            if details is None:
+                continue
+
+            group, title = details
+            if path in seen_paths:
+                continue
+            seen_paths.add(path)
+
+            encoded_path = quote(path, safe="/")
+            source_url = (
+                f"https://github.com/{repository_id}/blob/"
+                f"{encoded_branch}/{encoded_path}"
+            )
+            documents.append(
+                RepositoryDocument(
+                    path=path,
+                    title=title,
+                    group=group,
+                    url=source_url,
+                )
+            )
+
+        group_order = {
+            "Documentation": 0,
+            "Hardware": 1,
+            "Project resources": 2,
+        }
+        self._documents = tuple(
+            sorted(
+                documents,
+                key=lambda document: (
+                    group_order.get(document.group, 99),
+                    document.title.casefold(),
+                    document.path.casefold(),
+                ),
+            )
+        )
+        return self._documents
 
     def fetch(self) -> None:
         """

@@ -10,6 +10,25 @@ class PublisherTests(unittest.TestCase):
     @patch("library.repository.requests.get")
     def test_prepares_all_catalogue_projects_and_discovers_readmes(self, get):
         def response_for(url, **kwargs):
+            if "/git/trees/" in url:
+                response = Mock()
+                if "MaliMrav/fieldgateway" in url:
+                    response.status_code = 409
+                    return response
+
+                response.status_code = 200
+                response.raise_for_status.return_value = None
+                response.json.return_value = {
+                    "truncated": False,
+                    "tree": [
+                        {"path": "docs/index.md", "type": "blob"},
+                        {"path": "docs/architecture/README.md", "type": "blob"},
+                        {"path": "CHANGELOG.md", "type": "blob"},
+                        {"path": "src/README.md", "type": "blob"},
+                    ],
+                }
+                return response
+
             if url.endswith("/readme"):
                 repository_name = url.split("/")[-2]
                 response = Mock()
@@ -44,6 +63,7 @@ class PublisherTests(unittest.TestCase):
                 "topics": [],
                 "size": 0 if repository_name == "fieldgateway" else 100,
                 "archived": False,
+                "default_branch": "main",
             }
             return response
 
@@ -65,7 +85,7 @@ class PublisherTests(unittest.TestCase):
             len(library.projects_for_category("infrastructure-operations")),
             1,
         )
-        self.assertEqual(get.call_count, 12)
+        self.assertEqual(get.call_count, 18)
 
         fieldgateway = library.get_project("fieldgateway")
         self.assertEqual(fieldgateway.display_name, "FieldGateway")
@@ -74,6 +94,15 @@ class PublisherTests(unittest.TestCase):
 
         telemetry = library.get_project("telemetry")
         self.assertEqual(telemetry.readme.content, "# Telemetry\n\nSource README.")
+        self.assertEqual(
+            [document.path for document in telemetry.documents],
+            [
+                "docs/architecture/README.md",
+                "docs/index.md",
+                "CHANGELOG.md",
+            ],
+        )
+        self.assertEqual(fieldgateway.documents, ())
 
 
 if __name__ == "__main__":

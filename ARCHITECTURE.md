@@ -38,7 +38,7 @@ Everything else belongs to either the Projects or the Library.
 
 The Publisher owns no project documentation.
 
-Catalogue metadata, repository metadata, and the current README are read at build time. The generated Library is presentation output, not a second source of truth.
+Catalogue metadata, repository metadata, the current README, and a selective repository tree index are read at build time. The generated Library is presentation output, not a second source of truth.
 
 ## Deterministic
 
@@ -82,7 +82,7 @@ Project READMEs, architecture, reference, roadmap, and changelog material remain
             Project Discovery
                       │
                       ▼
-       GitHub Metadata and README Lookup
+   GitHub Metadata, README and Tree Lookup
                       │
                       ▼
             Library Assembly
@@ -142,19 +142,30 @@ This stage does not clone source repositories.
 
 ## Stage 3 — Discover Project Documentation
 
-For each catalogue project, query GitHub's repository README endpoint.
+For each catalogue project, query GitHub's repository README endpoint and inspect the default branch's recursive Git tree.
 
 The Publisher retrieves:
 
 - README path
 - canonical GitHub URL for the source README
 - current Markdown content
+- default branch
+- selected documentation landing pages and project-resource paths
 
-A repository without a README is represented explicitly as having no README. This is valid for an empty or planned project such as FieldGateway; it does not cause project discovery to fail.
+The selected entry points are:
+
+- `docs/index.md`, `docs/README.md`, top-level Markdown guides beneath `docs/`, and README files in documentation subdirectories
+- README files beneath `hardware/`
+- selected root-level resources such as `ARCHITECTURAL_HISTORY.md`, `CHANGELOG.md`, `ROADMAP.md`, `CONTRIBUTING.md`, `LICENSE`, and `Philosophy.md`
+
+A repository without a README is represented explicitly as having no README. An empty repository also has no discovered documentation resources; this is valid for a planned project such as FieldGateway.
+
+A truncated Git tree is reported as a discovery error rather than presented as a complete index.
 
 Output:
 
 - Repository-owned README content, or an explicit absence
+- Curated source-document links, or an empty collection
 
 ## Stage 4 — Knowledge Mapping
 
@@ -167,7 +178,10 @@ The generated page:
 - presents the source README without maintaining a duplicate copy
 - resolves README-relative document links to their GitHub source files
 - resolves relative image references to raw repository assets
+- presents discovered documentation and resource links in purpose-based groups
 - links explicit catalogue relationships to other generated project overviews
+
+Documentation entry points remain links to their authoritative repository files. Their contents are not copied into the Library.
 
 Unsafe active HTML in the README is removed before presentation. Fenced code examples remain unchanged.
 
@@ -177,7 +191,7 @@ Output:
 
 ## Stage 5 — Assemble the Library
 
-Combine the catalogue's editorial metadata with repository-derived metadata and README content.
+Combine the catalogue's editorial metadata with repository-derived metadata, README content, and curated documentation links.
 
 Group projects by their primary collection and resolve explicit relationships.
 
@@ -240,7 +254,7 @@ The Publisher architecture intentionally separates responsibilities into indepen
 Future enhancements may include:
 
 - repository caching
-- discovery of additional project documents such as architecture, reference, roadmap, and changelog material
+- deeper semantic mapping of architecture, reference, roadmap, and changelog material
 - licence and release discovery
 - richer cross-project relationships
 - learning paths and engineering notes
@@ -262,6 +276,7 @@ The Publisher is successful when:
 - Collection placement comes from the catalogue.
 - Project facts come from their repositories.
 - Project overviews always derive from the current source README at build time.
+- Further-documentation links are discovered from the current default-branch tree and point to source files.
 - Adding a project requires a catalogue entry and no hand-edited shelf listing or overview page.
 - Every build can be reproduced from the same catalogue and repository content.
 

@@ -29,6 +29,7 @@ class RepositoryTests(unittest.TestCase):
             "topics": ["embedded-systems", "iot"],
             "size": 1200,
             "archived": False,
+            "default_branch": "develop",
         }
         get.return_value = response
 
@@ -41,6 +42,7 @@ class RepositoryTests(unittest.TestCase):
         self.assertEqual(metadata.topics, ("embedded-systems", "iot"))
         self.assertEqual(metadata.size, 1200)
         self.assertFalse(metadata.archived)
+        self.assertEqual(metadata.default_branch, "develop")
         self.assertIs(repository.metadata, metadata)
 
         get.assert_called_once()

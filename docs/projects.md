@@ -30,6 +30,6 @@ The catalogue contributes only Library placement, lifecycle status, and relation
 
 Each project has one primary collection. This keeps the catalogue easy to browse while still allowing related projects to be linked across the Library.
 
-Project entries on each shelf are assembled from the Library catalogue and public GitHub repository metadata. Each project overview uses the repository's README as its source, with relative documentation and image links resolved back to the original repository.
+Project entries on each shelf are assembled from the Library catalogue and public GitHub repository metadata. Each project overview uses the repository's README as its source, with relative documentation and image links resolved back to the original repository. Where available, the Publisher also discovers documentation landing pages and selected project resources from the repository tree and links directly to those source files.
 
 These collections are shelves, not learning sequences. A future learning path may guide a reader across several projects and collections without changing where those projects live.
