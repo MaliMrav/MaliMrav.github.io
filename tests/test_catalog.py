@@ -56,6 +56,32 @@ relationships:
         self.assertEqual(fieldgateway.status, "planned")
         self.assertEqual(fieldgateway.relationships, ("fieldnode",))
 
+    def test_loads_current_library_catalogue(self):
+        root = Path(__file__).resolve().parents[1]
+        manifests = sorted((root / "catalog").glob("*.yml"))
+
+        catalog = Catalog()
+        catalog.discover(manifests)
+
+        self.assertEqual(
+            {project.id for project in catalog.projects},
+            {
+                "telemetry",
+                "fieldnode",
+                "fieldgateway",
+                "archtree",
+                "webex",
+                "dyndns-update",
+            },
+        )
+        self.assertEqual(catalog.count, 6)
+
+        planned = [project for project in catalog.projects if project.status == "planned"]
+        self.assertEqual([project.id for project in planned], ["fieldgateway"])
+
+        fieldnode = next(project for project in catalog.projects if project.id == "fieldnode")
+        self.assertEqual(fieldnode.relationships, ("fieldgateway",))
+
     def test_rejects_unknown_category(self):
         manifest = self.write_manifest(
             "invalid.yml",
