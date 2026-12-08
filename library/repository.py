@@ -11,6 +11,7 @@ repository or copy its documentation into the Library.
 from dataclasses import dataclass
 import os
 import re
+from urllib.parse import urlparse
 
 import requests
 
@@ -128,8 +129,16 @@ class Repository:
                 f"GitHub returned unexpected repository identity for '{repository_id}'"
             )
 
-        if not isinstance(repository_url, str) or not repository_url.startswith(
-            "https://github.com/"
+        parsed_url = urlparse(repository_url) if isinstance(repository_url, str) else None
+        expected_path = f"/{full_name}".lower()
+
+        if (
+            parsed_url is None
+            or parsed_url.scheme != "https"
+            or parsed_url.netloc.lower() != "github.com"
+            or parsed_url.path.rstrip("/").lower() != expected_path
+            or parsed_url.query
+            or parsed_url.fragment
         ):
             raise RuntimeError(
                 f"GitHub response for '{repository_id}' has an invalid repository URL"
@@ -140,7 +149,7 @@ class Repository:
                 f"GitHub response for '{repository_id}' has an invalid description"
             )
 
-        if not isinstance(size, int) or size < 0:
+        if type(size) is not int or size < 0:
             raise RuntimeError(
                 f"GitHub response for '{repository_id}' has an invalid repository size"
             )
