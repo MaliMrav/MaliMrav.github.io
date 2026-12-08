@@ -145,7 +145,7 @@ The Publisher uses GitHub's README and Git tree endpoints. It reads the README a
 
 The documentation discovery rules are intentionally selective:
 
-- `docs/index.md`, `docs/README.md`, and README files below `docs/`
+- `docs/index.md`, `docs/README.md`, top-level Markdown guides under `docs/`, and README files below `docs/`
 - README files under `hardware/`
 - selected top-level resources such as architectural history, changelog, roadmap, contributing guide, philosophy, licence, security policy, and code of conduct
 
