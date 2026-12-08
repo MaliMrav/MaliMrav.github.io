@@ -25,6 +25,7 @@ class RepositoryDocumentTests(unittest.TestCase):
             "tree": [
                 {"path": "README.md", "type": "blob"},
                 {"path": "docs/index.md", "type": "blob"},
+                {"path": "docs/ARCHITECTURE.md", "type": "blob"},
                 {"path": "docs/architecture/README.md", "type": "blob"},
                 {"path": "docs/firmware/README.md", "type": "blob"},
                 {"path": "docs/How-We-Think.md", "type": "blob"},
@@ -49,6 +50,7 @@ class RepositoryDocumentTests(unittest.TestCase):
             [(document.group, document.title) for document in documents],
             [
                 ("Documentation", "Architecture"),
+                ("Documentation", "Architecture guide"),
                 ("Documentation", "Documentation index"),
                 ("Documentation", "Firmware"),
                 ("Documentation", "How We Think"),
