@@ -48,7 +48,7 @@ class PublisherTests(unittest.TestCase):
 
         fieldgateway = library.get_project("fieldgateway")
         self.assertEqual(fieldgateway.display_name, "FieldGateway")
-        self.assertTrue(fieldgateway.repository.is_empty)
+        self.assertEqual(fieldgateway.repository.size, 0)
 
 
 if __name__ == "__main__":
