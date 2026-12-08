@@ -169,6 +169,40 @@ A reusable wireless sensor platform.
         self.assertIn("[FieldGateway](fieldgateway.md)", page)
         self.assertNotIn("# FieldNode\n\nA reusable", page)
 
+    def test_resolves_repository_root_relative_links_from_nested_readme(self):
+        project = Project(
+            id="fieldnode",
+            repository_id="MaliMrav/FieldNode",
+            category="embedded-connected-systems",
+        )
+        readme = RepositoryReadme(
+            path="docs/README.md",
+            url="https://github.com/MaliMrav/FieldNode/blob/main/docs/README.md",
+            content="""# FieldNode
+
+[Root documentation](/docs/architecture/overview.md)
+
+![Board](/docs/assets/fieldnode.png)
+""",
+        )
+        library = Library()
+        library.assemble(
+            [project],
+            {"fieldnode": repo("FieldNode", "A sensor node.")},
+            {"fieldnode": readme},
+        )
+
+        page = render_project(library.get_project("fieldnode"), library)
+
+        self.assertIn(
+            "[Root documentation](https://github.com/MaliMrav/FieldNode/blob/main/docs/architecture/overview.md)",
+            page,
+        )
+        self.assertIn(
+            "![Board](https://raw.githubusercontent.com/MaliMrav/FieldNode/main/docs/assets/fieldnode.png)",
+            page,
+        )
+
     def test_renders_a_clear_placeholder_for_a_project_without_readme(self):
         project = Project(
             id="fieldgateway",
