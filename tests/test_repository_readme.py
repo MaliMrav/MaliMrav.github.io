@@ -24,7 +24,7 @@ class RepositoryReadmeTests(unittest.TestCase):
         response.json.return_value = {
             "path": "docs/README.md",
             "html_url": "https://github.com/MaliMrav/Telemetry/blob/main/docs/README.md",
-            "content": base64.b64encode(b"# Telemetry\\n\\nProject overview.").decode(),
+            "content": base64.b64encode(b"# Telemetry\n\nProject overview.").decode(),
             "encoding": "base64",
         }
         get.return_value = response
@@ -37,7 +37,7 @@ class RepositoryReadmeTests(unittest.TestCase):
             readme.url,
             "https://github.com/MaliMrav/Telemetry/blob/main/docs/README.md",
         )
-        self.assertEqual(readme.content, "# Telemetry\\n\\nProject overview.")
+        self.assertEqual(readme.content, "# Telemetry\n\nProject overview.")
         self.assertIs(repository.readme, readme)
         self.assertEqual(
             get.call_args.args[0],
