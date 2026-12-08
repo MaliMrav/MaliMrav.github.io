@@ -12,7 +12,7 @@ import re
 from urllib.parse import urljoin, urlsplit, urlunsplit
 
 from .knowledgebase import Library, LibraryProject as ProjectEntry
-from .repository import RepositoryReadme
+from .repository import RepositoryDocument, RepositoryReadme
 
 
 CATEGORY_LABELS = {
@@ -322,12 +322,14 @@ def render_project_index(projects: tuple[ProjectEntry, ...]) -> str:
     return "\n".join(entries)
 
 
-def _render_documentation_links(documents) -> list[str]:
+def _render_documentation_links(
+    documents: tuple[RepositoryDocument, ...],
+) -> list[str]:
     """Group discovered source links into readable project-resource sections."""
     if not documents:
         return []
 
-    groups: dict[str, list] = {}
+    groups: dict[str, list[RepositoryDocument]] = {}
     for document in documents:
         groups.setdefault(document.group, []).append(document)
 
