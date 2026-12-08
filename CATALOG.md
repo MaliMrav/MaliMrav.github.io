@@ -137,10 +137,19 @@ These include:
 
 - project display name (unless overridden editorially)
 - repository description and topics
-- repository URL and archive state
+- repository URL, archive state, and default branch
 - the current repository README and its source URL
+- selected documentation landing pages and project resources discovered from the repository tree
 
-The Publisher uses GitHub's README endpoint. It reads the source document at build time; it does not clone the repository or commit a second copy of the README into the Library.
+The Publisher uses GitHub's README and Git tree endpoints. It reads the README and inspects repository paths at build time; it does not clone the repository or commit project documents into the Library.
+
+The documentation discovery rules are intentionally selective:
+
+- `docs/index.md`, `docs/README.md`, and README files below `docs/`
+- README files under `hardware/`
+- selected top-level resources such as architectural history, changelog, roadmap, contributing guide, philosophy, licence, security policy, and code of conduct
+
+The repository's default branch is used to create canonical source links. Empty repositories are accepted and expose no additional resources. A truncated Git tree is treated as a discovery error rather than silently presenting an incomplete list.
 
 ## Presentation
 
@@ -152,7 +161,10 @@ The README remains authoritative. The generated page:
 - presents the repository README content
 - resolves relative document links to the corresponding GitHub source files
 - resolves relative image references to their raw repository assets
+- links to selected source documentation and project resources, grouped by purpose
 - links to related Library projects and the source repository
+
+The Library presents documentation entry points as links only. It does not mirror or reformat the contents of those source documents.
 
 A repository without a README is still a valid catalogue entry. The generated page explains that the source overview is not yet available rather than inventing project content.
 
