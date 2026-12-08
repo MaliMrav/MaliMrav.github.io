@@ -4,6 +4,9 @@ site_description: Helping curious people understand why.
 theme:
   name: material
 
+hooks:
+  - hooks/catalogue.py
+
 markdown_extensions:
   - pymdownx.highlight:
       anchor_linenums: true
