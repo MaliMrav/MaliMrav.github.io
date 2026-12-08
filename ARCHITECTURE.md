@@ -214,11 +214,26 @@ Output:
 - Collection pages populated from the catalogue
 - Project overview pages generated from repository-owned READMEs
 
-## Stage 7 — Publish
+## Stage 7 — Continuous Integration
 
-Deployment is outside the current implementation.
+The `Library CI` workflow runs for pull requests targeting `main`, pushes to `main`, and manual dispatches.
+
+It installs the pinned dependencies, runs the complete unit-test suite, and performs a strict MkDocs build. The workflow validates the generated site but does not deploy it.
+
+The workflow uses a GitHub-hosted runner with the configured Python version. An optional `LIBRARY_READ_TOKEN` repository secret can supply a read-only token for public repository discovery when the default anonymous GitHub API rate limit is insufficient.
+
+Output:
+
+- Unit-test result
+- Strict static-site build result
+
+## Stage 8 — Publish
+
+Deployment is deliberately separate from validation and remains outside the current implementation.
 
 The generated static site can be deployed through the configured GitHub Pages workflow or another publication mechanism.
+
+Local development and validation commands are documented in `DEVELOPMENT.md`.
 
 ---
 
