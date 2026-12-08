@@ -57,7 +57,7 @@ class CollectionHookTests(unittest.TestCase):
     def test_adds_generated_project_pages_to_mkdocs_files(self):
         class FakeFile:
             @staticmethod
-            def generated(config, src_uri, content):
+            def generated(config, src_uri, *, content):
                 return SimpleNamespace(
                     src_uri=src_uri,
                     content=content,
