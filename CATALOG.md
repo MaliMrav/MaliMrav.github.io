@@ -1,220 +1,204 @@
-# Catalog Specification
+# Catalogue Specification
 
-> *The contract between Projects and the Publisher.*
+> The contract between Projects and the Publisher.
 
----
+## Purpose
 
-# Purpose
+The catalogue identifies the projects presented by the MaliMrav Library and supplies the small amount of editorial metadata needed to organise them.
 
-The Catalog defines how projects become part of the MaliMrav Library.
+It is not a second project database. The catalogue must not duplicate information that can be discovered from a project's repository.
 
-Rather than maintaining a central database of projects, the Library maintains a lightweight catalogue describing where each project can be found.
+The distinction is:
 
-Everything else is discovered automatically.
+- **Repository metadata and project documentation** describe the project.
+- **Catalogue metadata** decides how the Library organises and relates that project.
 
-This keeps projects autonomous while allowing the Library to present them as a coherent body of work.
+## Design goals
 
----
+### Minimal
 
-# Design Goals
+Only information that cannot be reliably discovered from the repository belongs in the catalogue.
 
-The Catalog exists to achieve four goals.
+### Stable
 
-## Minimal
+Project documentation may change frequently. The catalogue should change only when a project's Library placement, lifecycle, or editorial relationships change.
 
-A project contributes as little metadata as possible.
+### Independent
 
-Everything that can be discovered should be discovered.
+Projects do not need to know about the Library's categories or navigation. The catalogue is the integration point.
 
----
+### Single source of truth
 
-## Stable
+The catalogue points to each project's authoritative repository. It does not copy its README, description, release information, licence, or technical documentation.
 
-The catalogue should rarely change.
+## Manifest structure
 
-Project documentation may evolve frequently.
-
-Repository layouts may evolve.
-
-The catalogue should not.
-
----
-
-## Repository Independent
-
-The Publisher should not need to understand a project's internal architecture.
-
-It simply discovers the repository and inspects it.
-
----
-
-## Single Source of Truth
-
-The catalogue does not duplicate project information.
-
-It points to the authoritative source.
-
----
-
-# Catalogue Structure
-
-Each project contributes a single manifest.
+Each project has one YAML manifest in `catalog/`.
 
 Example:
 
 ```yaml
 id: telemetry
 repository: MaliMrav/Telemetry
+category: embedded-connected-systems
+status: active
 ```
 
-Another example:
+A project with an explicit relationship to another project may also declare:
 
 ```yaml
-id: archtree
-repository: MaliMrav/archtree
+relationships:
+  - fieldnode
 ```
 
-The manifest intentionally contains only enough information for the Publisher to locate the project.
+## Required fields
 
-Everything else is discovered.
+### `id`
 
----
+A unique, stable, machine-readable identifier within the Library.
 
-# Required Fields
-
-## id
-
-A unique identifier within the Library.
-
-The identifier is stable and machine-readable.
+The identifier is used for internal references and relationships. It is not the project's display name.
 
 Examples:
 
 ```text
 telemetry
+fieldnode
+fieldgateway
 archtree
 webex
 dyndns-update
 ```
 
-The identifier is used internally by the Publisher.
+### `repository`
 
-It is not intended to be the project's display name.
-
----
-
-## repository
-
-The canonical Git repository.
+The canonical GitHub repository in `owner/name` form.
 
 Examples:
 
 ```text
 MaliMrav/Telemetry
-MaliMrav/archtree
+MaliMrav/FieldNode
 ```
 
-The Publisher uses this to retrieve the project.
+### `category`
 
----
+The project's primary Library collection. Every catalogue project has exactly one primary category.
 
-# Discovery
+The initial supported values are:
 
-Once a project has been located, the Publisher discovers its characteristics automatically.
+| Value | Library collection |
+|---|---|
+| `embedded-connected-systems` | Embedded & Connected Systems |
+| `developer-tools` | Developer Tools |
+| `infrastructure-operations` | Infrastructure & Operations |
+
+Categories are editorial placement, not technical tags. A project may relate to work in another category without being duplicated on that shelf.
+
+## Optional fields
+
+### `status`
+
+The project's lifecycle within the Library.
+
+Supported values:
+
+- `active` — an established project that is being developed or maintained. This does not imply production readiness.
+- `planned` — an intended project whose repository or implementation may not yet be ready for normal project publication.
+- `archived` — a project retained for reference but no longer actively developed.
+
+When omitted, the value defaults to `active`.
+
+A planned entry may point to an empty or incomplete repository. The Publisher must not treat that as a failed active project; it should present the item as planned until it is ready to be onboarded.
+
+### `relationships`
+
+A list of other catalogue project IDs that have a meaningful, intentional relationship to this project.
+
+For example, FieldNode and FieldGateway are separate projects with complementary responsibilities. Their manifests refer to one another.
+
+Relationships are editorial links, not dependency declarations. They must refer to known catalogue IDs, must not include the project itself, and must not contain duplicates.
+
+Where a relationship should be visible from both projects, declare it in both manifests. No technical dependency should be inferred from a catalogue relationship.
+
+## Discovery
+
+Once a repository has been located, the Publisher should discover project facts from its source.
 
 These may include:
 
-- project title
-- description
-- README
-- documentation
-- releases
+- project display name
+- repository description and topics
+- README and other documentation
 - licence
+- releases and tags
 - changelog
-- architecture documents
-- reference material
-- roadmap
+- architecture, reference, and roadmap material
 
-Projects are free to evolve without requiring changes to the catalogue.
+These values do not belong in the catalogue unless a future, clearly justified editorial requirement makes an exception.
 
----
+## Validation
 
-# Publisher Responsibilities
+The catalogue reader validates:
 
-The Publisher is responsible for validating every catalogue entry.
+- each manifest is a YAML mapping
+- required fields are present and non-empty
+- project IDs are unique
+- categories and lifecycle statuses use supported values
+- relationships are lists of unique, known project IDs
+- a project does not refer to itself
 
-For each project it must verify:
+Invalid manifests should produce a clear error naming the manifest and the problem. A partial catalogue must not be returned as though discovery succeeded.
 
-- the repository exists
-- documentation is present
-- the project can be published
+## Current catalogue
 
-Errors are reported during the publishing process rather than encoded into the catalogue.
+The initial Library catalogue contains:
 
----
+| Project ID | Repository | Collection | Status |
+|---|---|---|---|
+| `telemetry` | `MaliMrav/Telemetry` | Embedded & Connected Systems | Active |
+| `fieldnode` | `MaliMrav/FieldNode` | Embedded & Connected Systems | Active |
+| `fieldgateway` | `MaliMrav/fieldgateway` | Embedded & Connected Systems | Planned |
+| `archtree` | `MaliMrav/archtree` | Developer Tools | Active |
+| `webex` | `MaliMrav/webex` | Developer Tools | Active |
+| `dyndns-update` | `MaliMrav/dyndns-update` | Infrastructure & Operations | Active |
 
-# Future Expansion
+The profile README repository and the Library publisher repository are ecosystem infrastructure, not project entries in these collections.
 
-The catalogue is intentionally minimal.
+## Deliberately deferred metadata
 
-If future capabilities require additional metadata, new fields may be added without affecting existing projects.
+The catalogue does not yet include learning paths, featured rankings, free-form tags, project summaries, or display descriptions.
 
-Possible future additions include:
+Learning paths will be introduced when their structure and content are designed. Featured placement should be added only when the Library has a real editorial need for it. Repository-derived information should remain repository-derived.
 
-```yaml
-branch: main
-```
+## Relationship to the Information Architecture
 
-```yaml
-visibility: public
-```
+The Information Architecture defines the shelves and the reader's experience.
 
-```yaml
-priority: featured
-```
+The catalogue records each project's primary shelf and its meaningful relationships.
 
-```yaml
-tags:
-  - firmware
-  - architecture
-  - python
-```
-
-These remain optional.
-
-The catalogue should remain discoverable rather than descriptive.
-
----
-
-# Relationship to the Information Architecture
-
-The Information Architecture defines where knowledge belongs.
-
-The Catalog defines where projects live.
-
-The Publisher connects the two.
+The Publisher reads the catalogue and connects those editorial decisions to repository-owned project knowledge.
 
 ```text
-Project
-      │
-      ▼
-Catalog Entry
-      │
-      ▼
-Publisher
-      │
-      ▼
-Library
+Project repository ── owns project knowledge
+        │
+        ▼
+Catalogue manifest ── records Library placement
+        │
+        ▼
+Publisher ─────────── maps and assembles
+        │
+        ▼
+MaliMrav Library ──── presents the collection
 ```
 
----
+## Success criteria
 
-# Success Criteria
+The catalogue is successful when:
 
-The Catalog is successful when:
-
-- Adding a new project requires only a new manifest.
-- Existing projects never need to be modified when the Publisher evolves.
-- Projects remain independent.
-- Repository structure is discoverable.
-- The catalogue contains no duplicated information.
+- every included project has one stable ID and one primary collection
+- the Library can establish project relationships without copying project content
+- planned work is distinguishable from established projects
+- repository-owned descriptions and documentation are not duplicated
+- adding a project requires a manifest and no changes to unrelated projects
+- invalid or inconsistent metadata is reported clearly
