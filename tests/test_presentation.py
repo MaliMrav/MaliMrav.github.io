@@ -7,7 +7,7 @@ from library.presentation import (
     render_project_index,
 )
 from library.project import Project
-from library.repository import RepositoryMetadata, RepositoryReadme
+from library.repository import RepositoryDocument, RepositoryMetadata, RepositoryReadme
 
 
 def repo(name: str, description: str, size: int = 100) -> RepositoryMetadata:
@@ -202,6 +202,49 @@ A reusable wireless sensor platform.
             "![Board](https://raw.githubusercontent.com/MaliMrav/FieldNode/main/docs/assets/fieldnode.png)",
             page,
         )
+
+    def test_renders_discovered_documentation_groups(self):
+        project = Project(
+            id="fieldnode",
+            repository_id="MaliMrav/FieldNode",
+            category="embedded-connected-systems",
+        )
+        documents = (
+            RepositoryDocument(
+                path="docs/architecture/README.md",
+                title="Architecture",
+                group="Documentation",
+                url="https://github.com/MaliMrav/FieldNode/blob/main/docs/architecture/README.md",
+            ),
+            RepositoryDocument(
+                path="hardware/README.md",
+                title="Hardware overview",
+                group="Hardware",
+                url="https://github.com/MaliMrav/FieldNode/blob/main/hardware/README.md",
+            ),
+            RepositoryDocument(
+                path="CHANGELOG.md",
+                title="Changelog",
+                group="Project resources",
+                url="https://github.com/MaliMrav/FieldNode/blob/main/CHANGELOG.md",
+            ),
+        )
+        library = Library()
+        library.assemble(
+            [project],
+            {"fieldnode": repo("FieldNode", "A sensor node.")},
+            documents={"fieldnode": documents},
+        )
+
+        page = render_project(library.get_project("fieldnode"), library)
+
+        self.assertIn("## Further documentation", page)
+        self.assertIn("### Documentation", page)
+        self.assertIn("[Architecture](https://github.com/MaliMrav/FieldNode/blob/main/docs/architecture/README.md)", page)
+        self.assertIn("### Hardware", page)
+        self.assertIn("[Hardware overview](https://github.com/MaliMrav/FieldNode/blob/main/hardware/README.md)", page)
+        self.assertIn("### Project resources", page)
+        self.assertIn("[Changelog](https://github.com/MaliMrav/FieldNode/blob/main/CHANGELOG.md)", page)
 
     def test_renders_a_clear_placeholder_for_a_project_without_readme(self):
         project = Project(
