@@ -1,0 +1,65 @@
+import unittest
+from types import SimpleNamespace
+
+from hooks import catalogue
+from library.knowledgebase import Library
+from library.project import Project
+from library.repository import RepositoryMetadata
+
+
+class CollectionHookTests(unittest.TestCase):
+    def setUp(self):
+        project = Project(
+            id="archtree",
+            repository_id="MaliMrav/archtree",
+            category="developer-tools",
+        )
+        metadata = RepositoryMetadata(
+            name="archtree",
+            full_name="MaliMrav/archtree",
+            url="https://github.com/MaliMrav/archtree",
+            description="A source tree viewer for software architecture.",
+            topics=("developer-tools",),
+            size=200,
+            archived=False,
+        )
+        self.library = Library()
+        self.library.assemble([project], {"archtree": metadata})
+        self.previous_library = catalogue._library
+        catalogue._library = self.library
+
+    def tearDown(self):
+        catalogue._library = self.previous_library
+
+    def page(self, src_uri: str):
+        return SimpleNamespace(file=SimpleNamespace(src_uri=src_uri))
+
+    def test_inserts_project_listing_into_collection_page(self):
+        markdown = "# Developer Tools\n\n## Projects\n\n<!-- library-project-list -->"
+        rendered = catalogue.on_page_markdown(
+            markdown,
+            self.page("collections/developer-tools.md"),
+        )
+
+        self.assertNotIn(catalogue.PROJECT_LIST_MARKER, rendered)
+        self.assertIn("[archtree](https://github.com/MaliMrav/archtree)", rendered)
+        self.assertIn("A source tree viewer for software architecture.", rendered)
+
+    def test_leaves_non_collection_pages_unchanged(self):
+        markdown = "# About\n\n<!-- not a project marker -->"
+
+        self.assertEqual(
+            catalogue.on_page_markdown(markdown, self.page("about/index.md")),
+            markdown,
+        )
+
+    def test_fails_when_collection_marker_is_missing(self):
+        with self.assertRaisesRegex(RuntimeError, "missing the project-list marker"):
+            catalogue.on_page_markdown(
+                "# Developer Tools",
+                self.page("collections/developer-tools.md"),
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()
