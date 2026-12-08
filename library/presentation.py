@@ -56,12 +56,6 @@ def render_collection(
             f"**Status:** {project.status.title()}",
         ]
 
-        if repository.is_empty:
-            section.extend([
-                "",
-                "_This repository does not contain project files yet._",
-            ])
-
         if repository.archived and project.status != "archived":
             section.extend([
                 "",
