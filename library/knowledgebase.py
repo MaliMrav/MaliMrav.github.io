@@ -10,7 +10,7 @@ the source README without taking ownership of project documentation.
 from dataclasses import dataclass
 
 from .project import Project
-from .repository import RepositoryMetadata, RepositoryReadme
+from .repository import RepositoryDocument, RepositoryMetadata, RepositoryReadme
 
 
 @dataclass(frozen=True)
@@ -20,6 +20,7 @@ class LibraryProject:
     project: Project
     repository: RepositoryMetadata
     readme: RepositoryReadme | None = None
+    documents: tuple[RepositoryDocument, ...] = ()
 
     @property
     def display_name(self) -> str:
@@ -39,6 +40,7 @@ class Library:
         projects: list[Project],
         repositories: dict[str, RepositoryMetadata],
         readmes: dict[str, RepositoryReadme | None] | None = None,
+        documents: dict[str, tuple[RepositoryDocument, ...]] | None = None,
     ) -> None:
         """
         Assemble projects into their primary collections.
@@ -48,6 +50,7 @@ class Library:
         repository may not publish one yet.
         """
         readmes = readmes or {}
+        documents = documents or {}
         assembled: dict[str, LibraryProject] = {}
 
         for project in projects:
@@ -66,6 +69,7 @@ class Library:
                 project=project,
                 repository=repository,
                 readme=readmes.get(project.id),
+                documents=documents.get(project.id, ()),
             )
 
         categories: dict[str, list[LibraryProject]] = {}
