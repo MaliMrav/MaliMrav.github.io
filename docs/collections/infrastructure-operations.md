@@ -6,4 +6,6 @@ It includes areas such as networking, DNS, deployment, service operation, automa
 
 The common thread is dependable operation: understanding the systems that sit around applications and keeping them accurate, available, and maintainable.
 
-Project entries will be added to this shelf as they are onboarded into the Library catalogue. Each entry will lead back to the project's own documentation and repository, which remain the authoritative source.
+## Projects
+
+<!-- library-project-list -->
