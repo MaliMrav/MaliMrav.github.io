@@ -22,6 +22,6 @@ Practical systems for networking, service operation, deployment, and infrastruct
 
 Each project has one primary collection. This keeps the catalogue easy to browse while still allowing related projects to be linked across the Library.
 
-These collections are shelves, not learning sequences. A future learning path may guide a reader across several projects and collections without changing where those projects live.
+Project entries on each shelf are assembled at build time from the Library catalogue and the corresponding public GitHub repository metadata. Names, descriptions, and repository links are therefore discovered from their source rather than maintained as duplicate summaries here.
 
-Project entries will be progressively connected to their source repositories as the catalogue and Publisher are developed. Project repositories remain the authoritative source for their technical content.
+These collections are shelves, not learning sequences. A future learning path may guide a reader across several projects and collections without changing where those projects live.
