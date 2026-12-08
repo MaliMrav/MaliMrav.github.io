@@ -3,7 +3,7 @@ from pathlib import Path
 from .catalog import Catalog
 from .knowledgebase import Library
 from .registry import Registry
-from .repository import RepositoryMetadata, RepositoryReadme
+from .repository import RepositoryDocument, RepositoryMetadata, RepositoryReadme
 
 
 class Publisher:
@@ -11,8 +11,8 @@ class Publisher:
     Coordinates discovery and assembly for the MaliMrav Library.
 
     The Publisher discovers repository metadata and each project's
-    authoritative README. It does not clone repositories or maintain
-    a second copy of project documentation in the Library source tree.
+    authoritative README and selected documentation entry points. It does
+    not clone repositories or maintain project documentation in the Library.
     """
 
     def __init__(self, root: Path | None = None):
@@ -23,6 +23,7 @@ class Publisher:
         self.library = Library()
         self.repository_metadata: dict[str, RepositoryMetadata] = {}
         self.readmes: dict[str, RepositoryReadme | None] = {}
+        self.documents: dict[str, tuple[RepositoryDocument, ...]] = {}
 
     def discover_catalogue(self) -> None:
         """Read and validate the project manifests."""
@@ -53,12 +54,28 @@ class Publisher:
         for project in self.catalog.projects:
             self.readmes[project.id] = project.repository.discover_readme()
 
+    def discover_documentation_resources(self) -> None:
+        """
+        Discover selected documentation and project-resource entry points.
+
+        The repository tree is inspected at build time. Only links and
+        display labels are retained; source documents are not copied.
+        """
+        self.documents = {}
+
+        for project in self.catalog.projects:
+            metadata = self.repository_metadata[project.id]
+            self.documents[project.id] = project.repository.discover_documents(
+                metadata.default_branch
+            )
+
     def assemble_library(self) -> None:
         """Group discovered projects into their primary collections."""
         self.library.assemble(
             self.catalog.projects,
             self.repository_metadata,
             self.readmes,
+            self.documents,
         )
 
     def prepare_library(self) -> Library:
@@ -66,5 +83,6 @@ class Publisher:
         self.discover_catalogue()
         self.fetch_repositories()
         self.fetch_documentation()
+        self.discover_documentation_resources()
         self.assemble_library()
         return self.library
