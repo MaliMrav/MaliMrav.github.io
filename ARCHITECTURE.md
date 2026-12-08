@@ -129,7 +129,7 @@ The current implementation reads:
 - canonical repository URL
 - topics
 - archived state
-- repository size (used to identify an empty repository)
+- repository size
 
 A `GITHUB_TOKEN` environment variable may be supplied to authenticate API requests and increase the available rate limit. Public repositories can otherwise be read without authentication.
 
