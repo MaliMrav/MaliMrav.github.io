@@ -68,7 +68,7 @@ def on_files(files, config):
     for entry in _library.projects:
         source_uri = f"projects/{entry.project.id}.md"
         content = render_project(entry, _library)
-        files.append(File.generated(config, source_uri, content))
+        files.append(File.generated(config, source_uri, content=content))
 
     return files
 
