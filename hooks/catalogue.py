@@ -1,8 +1,8 @@
 """
 MkDocs hooks for the MaliMrav Library.
 
-The hook prepares the Library once per MkDocs build and inserts the
-catalogue-driven project listings into their collection pages.
+The hook prepares the Library for the lifetime of the MkDocs process
+and inserts catalogue-driven project listings into collection pages.
 """
 
 from pathlib import Path
@@ -32,12 +32,16 @@ def on_pre_build(config):
     """
     Discover the catalogue and repository metadata before page rendering.
 
-    Repository metadata is read once per build, not once per collection.
+    The result is cached for the life of the MkDocs process. This keeps
+    repeated mkdocs serve rebuilds from consuming the GitHub API quota.
+    Restart the server to refresh repository metadata after changing a
+    repository description or catalogue manifest.
     """
     global _library
 
-    publisher = Publisher(root=ROOT)
-    _library = publisher.prepare_library()
+    if _library is None:
+        publisher = Publisher(root=ROOT)
+        _library = publisher.prepare_library()
 
 
 def on_page_markdown(markdown, page, **kwargs):
