@@ -7,10 +7,16 @@ from .repository import Repository
 class Project:
     """
     A project participating in the MaliMrav Library.
+
+    Catalogue metadata describes the Library's editorial placement.
+    Repository-owned project information is discovered separately.
     """
 
     id: str
     repository_id: str
+    category: str | None = None
+    status: str = "active"
+    relationships: tuple[str, ...] = ()
 
     @property
     def repository(self) -> Repository:
