@@ -340,6 +340,8 @@ class Repository:
 
             if len(relative_parts) == 1:
                 title = candidate.stem.replace("-", " ").replace("_", " ").title()
+                if title.casefold() == "architecture":
+                    title = "Architecture guide"
                 return "Documentation", title
 
             return None
