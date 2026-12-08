@@ -18,10 +18,18 @@ Tools that make software easier to inspect, understand, build, and work with.
 
 Practical systems for networking, service operation, deployment, and infrastructure maintenance.
 
+## Project overviews
+
+Every project has a dedicated overview generated at build time from its repository README. This keeps the project narrative in its original home: update the README in the project repository, and the Library presents that current source on the next build.
+
+The catalogue contributes only Library placement, lifecycle status, and relationships. It does not contain a second copy of each project's description or documentation.
+
+<!-- library-project-index -->
+
 ## How the shelves work
 
 Each project has one primary collection. This keeps the catalogue easy to browse while still allowing related projects to be linked across the Library.
 
-Project entries on each shelf are assembled at build time from the Library catalogue and the corresponding public GitHub repository metadata. Names, descriptions, and repository links are therefore discovered from their source rather than maintained as duplicate summaries here.
+Project entries on each shelf are assembled from the Library catalogue and public GitHub repository metadata. Each project overview uses the repository's README as its source, with relative documentation and image links resolved back to the original repository.
 
 These collections are shelves, not learning sequences. A future learning path may guide a reader across several projects and collections without changing where those projects live.

@@ -33,23 +33,23 @@ The catalogue points to each project's authoritative repository. It does not cop
 
 ## Manifest structure
 
-Each project has one YAML manifest in `catalog/`.
+Each project has one YAML manifest in `catalog/` containing the Library-specific metadata.
 
 Example:
 
-```yaml
+~~~yaml
 id: telemetry
 repository: MaliMrav/Telemetry
 category: embedded-connected-systems
 status: active
-```
+~~~
 
 A project with an explicit relationship to another project may also declare:
 
-```yaml
+~~~yaml
 relationships:
   - fieldnode
-```
+~~~
 
 ## Required fields
 
@@ -57,18 +57,20 @@ relationships:
 
 A unique, stable, machine-readable identifier within the Library.
 
-The identifier is used for internal references and relationships. It is not the project's display name.
+The identifier is used for internal references, generated overview page paths, and relationships. It is not the project's display name.
+
+IDs must be lowercase slugs containing letters, numbers, hyphens, or underscores. They cannot contain path separators or traversal components.
 
 Examples:
 
-```text
+~~~text
 telemetry
 fieldnode
 fieldgateway
 archtree
 webex
 dyndns-update
-```
+~~~
 
 ### `repository`
 
@@ -76,10 +78,10 @@ The canonical GitHub repository in `owner/name` form.
 
 Examples:
 
-```text
+~~~text
 MaliMrav/Telemetry
 MaliMrav/FieldNode
-```
+~~~
 
 ### `category`
 
@@ -115,7 +117,7 @@ Supported values:
 
 When omitted, the value defaults to `active`.
 
-A planned entry may point to an empty or incomplete repository. The Publisher must not treat that as a failed active project; it should present the item as planned until it is ready to be onboarded.
+A planned entry may point to an empty or incomplete repository. The Publisher presents it as planned and generates an overview placeholder until the source repository publishes a README.
 
 ### `relationships`
 
@@ -131,16 +133,30 @@ Where a relationship should be visible from both projects, declare it in both ma
 
 Once a repository has been located, the Publisher discovers project facts from its source.
 
-These may include:
+These include:
 
 - project display name (unless overridden editorially)
 - repository description and topics
 - repository URL and archive state
-- README and other documentation (future stage)
-- licence, releases, and tags (future stage)
-- changelog, architecture, reference, and roadmap material (future stage)
+- the current repository README and its source URL
 
-The current presentation stage reads public GitHub repository metadata at build time. It does not clone repositories or copy project documentation.
+The Publisher uses GitHub's README endpoint. It reads the source document at build time; it does not clone the repository or commit a second copy of the README into the Library.
+
+## Presentation
+
+The Publisher generates one Library overview page per project during the MkDocs build.
+
+The README remains authoritative. The generated page:
+
+- supplies a consistent Library title and lifecycle status
+- presents the repository README content
+- resolves relative document links to the corresponding GitHub source files
+- resolves relative image references to their raw repository assets
+- links to related Library projects and the source repository
+
+A repository without a README is still a valid catalogue entry. The generated page explains that the source overview is not yet available rather than inventing project content.
+
+The generated pages exist only in the MkDocs build file collection. They are not maintained as duplicate Markdown files in the Library repository.
 
 ## Validation
 
@@ -148,6 +164,7 @@ The catalogue reader validates:
 
 - each manifest is a YAML mapping
 - required fields are present and non-empty
+- project IDs are valid lowercase slugs
 - optional display names, when provided, are non-empty strings
 - project IDs are unique
 - categories and lifecycle statuses use supported values
@@ -173,9 +190,9 @@ The profile README repository and the Library publisher repository are ecosystem
 
 ## Deliberately deferred metadata
 
-The catalogue does not yet include learning paths, featured rankings, free-form tags, project summaries, or project descriptions.
+The catalogue does not include project summaries, project descriptions, learning paths, featured rankings, or free-form tags.
 
-Learning paths will be introduced when their structure and content are designed. Featured placement should be added only when the Library has a real editorial need for it. Repository-derived information should remain repository-derived.
+Project summaries and technical narratives belong in repository-owned documentation. Learning paths will be introduced when their structure and content are designed. Featured placement should be added only when the Library has a real editorial need for it.
 
 ## Relationship to the Information Architecture
 
@@ -183,20 +200,20 @@ The Information Architecture defines the shelves and the reader's experience.
 
 The catalogue records each project's primary shelf and its meaningful relationships.
 
-The Publisher reads the catalogue and connects those editorial decisions to repository-owned project knowledge.
+The Publisher reads the catalogue, discovers repository-owned knowledge, and generates the Library presentation.
 
-```text
-Project repository ── owns project knowledge
+~~~text
+Project repository ── owns project knowledge and README
         │
         ▼
 Catalogue manifest ── records Library placement
         │
         ▼
-Publisher ─────────── maps and assembles
+Publisher ─────────── discovers, maps, and assembles
         │
         ▼
-MaliMrav Library ──── presents the collection
-```
+MaliMrav Library ──── presents generated overviews
+~~~
 
 ## Success criteria
 
@@ -205,6 +222,7 @@ The catalogue is successful when:
 - every included project has one stable ID and one primary collection
 - the Library can establish project relationships without copying project content
 - planned work is distinguishable from established projects
-- repository-owned descriptions and documentation are not duplicated
-- adding a project requires a manifest and no changes to unrelated projects
+- repository-owned descriptions and documentation are not duplicated in the catalogue
+- project overviews follow the current source README
+- adding a project requires a manifest and no hand-maintained project overview file
 - invalid or inconsistent metadata is reported clearly
