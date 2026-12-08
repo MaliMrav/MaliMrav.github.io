@@ -11,7 +11,7 @@ repository README discovered at build time.
 import re
 from urllib.parse import urljoin, urlsplit, urlunsplit
 
-from .knowledgebase import Library, LibraryProject, LibraryProject as ProjectEntry
+from .knowledgebase import Library, LibraryProject as ProjectEntry
 from .repository import RepositoryReadme
 
 
@@ -55,9 +55,28 @@ def _rewrite_target(target: str, readme: RepositoryReadme, image: bool = False) 
         return "#"
 
     # GitHub README paths beginning with / are repository-root-relative,
-    # not host-root-relative.
-    target = target.lstrip("/")
-    resolved = urljoin(readme.url, target)
+    # not host-root-relative and not relative to a nested README directory.
+    if target.startswith("/"):
+        source = urlsplit(readme.url)
+        marker = "/blob/"
+        marker_index = source.path.find(marker)
+        if marker_index < 0:
+            return "#"
+        branch_and_repo = source.path[marker_index + len(marker):].split("/", 1)
+        if not branch_and_repo or not branch_and_repo[0]:
+            return "#"
+        repository_root = (
+            source.path[:marker_index]
+            + marker
+            + branch_and_repo[0]
+            + "/"
+        )
+        base = urlunsplit(
+            (source.scheme, source.netloc, repository_root, "", "")
+        )
+        resolved = urljoin(base, target.lstrip("/"))
+    else:
+        resolved = urljoin(readme.url, target)
 
     if not image:
         return resolved
@@ -99,11 +118,18 @@ _EVENT_HANDLER = re.compile(
     r"\s+on[a-z][\w:-]*\s*=\s*(?:\"[^\"]*\"|'[^']*'|[^\s>]+)",
     re.IGNORECASE,
 )
+_STYLE_ATTRIBUTE = re.compile(
+    r"\s+style\s*=\s*(?:\"[^\"]*\"|'[^']*'|[^\s>]+)",
+    re.IGNORECASE,
+)
 
 
 def _transform_readme_text(text: str, readme: RepositoryReadme) -> str:
     """Rewrite local document and image references and remove active HTML."""
-    for tag in ("script", "style", "iframe", "object", "embed", "svg", "form"):
+    for tag in (
+        "script", "style", "iframe", "object", "embed", "svg", "form",
+        "meta", "base", "link",
+    ):
         text = re.sub(
             rf"(?is)<{tag}\b[^>]*>.*?</{tag}\s*>",
             "",
@@ -112,6 +138,7 @@ def _transform_readme_text(text: str, readme: RepositoryReadme) -> str:
         text = re.sub(rf"(?is)<{tag}\b[^>]*/?>", "", text)
 
     text = _EVENT_HANDLER.sub("", text)
+    text = _STYLE_ATTRIBUTE.sub("", text)
 
     def markdown_link(match):
         destination = match.group("destination")
@@ -139,16 +166,18 @@ def _transform_readme_text(text: str, readme: RepositoryReadme) -> str:
         resolved = _rewrite_target(raw_destination, readme)
         if wrapped:
             resolved = f"<{resolved}>"
-        return (
-            f"{match.group('prefix')}{resolved}{match.group('suffix')}"
-        )
+        return f"{match.group('prefix')}{resolved}{match.group('suffix')}"
 
     text = _REFERENCE_LINK.sub(reference_link, text)
 
     def html_url(match):
         attribute = match.group("attribute")
         destination = match.group("destination")
-        resolved = _rewrite_target(destination, readme, image=attribute.lower() == "src")
+        resolved = _rewrite_target(
+            destination,
+            readme,
+            image=attribute.lower() == "src",
+        )
         return (
             f"{attribute}{match.group('equals')}"
             f"{match.group('quote')}{resolved}{match.group('quote')}"
@@ -157,18 +186,26 @@ def _transform_readme_text(text: str, readme: RepositoryReadme) -> str:
     return _HTML_URL.sub(html_url, text)
 
 
-def _rewrite_readme_links(markdown: str, readme: RepositoryReadme) -> str:
-    """Transform text outside fenced code blocks, leaving examples untouched."""
+def _transform_outside_fenced_blocks(markdown: str, transform) -> str:
+    """Apply a transformation to Markdown text, preserving fenced examples."""
     chunks = []
     position = 0
 
     for match in _FENCED_BLOCK.finditer(markdown):
-        chunks.append(_transform_readme_text(markdown[position:match.start()], readme))
+        chunks.append(transform(markdown[position:match.start()]))
         chunks.append(match.group())
         position = match.end()
 
-    chunks.append(_transform_readme_text(markdown[position:], readme))
+    chunks.append(transform(markdown[position:]))
     return "".join(chunks)
+
+
+def _rewrite_readme_links(markdown: str, readme: RepositoryReadme) -> str:
+    """Rewrite links outside fenced code blocks, leaving examples untouched."""
+    return _transform_outside_fenced_blocks(
+        markdown,
+        lambda text: _transform_readme_text(text, readme),
+    )
 
 
 def _remove_readme_title(markdown: str) -> str:
@@ -182,14 +219,17 @@ def _remove_readme_title(markdown: str) -> str:
 
 
 def _shift_readme_headings(markdown: str) -> str:
-    """Move source README headings down one level beneath the Library page title."""
+    """Shift source headings without altering code examples."""
     heading = re.compile(r"(?m)^( {0,3})(#{1,6})([ \t]+.*)$")
 
     def shift(match):
         level = min(len(match.group(2)) + 1, 6)
         return f"{match.group(1)}{'#' * level}{match.group(3)}"
 
-    return heading.sub(shift, markdown)
+    return _transform_outside_fenced_blocks(
+        markdown,
+        lambda text: heading.sub(shift, text),
+    )
 
 
 def render_collection(
