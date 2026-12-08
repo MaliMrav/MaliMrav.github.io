@@ -1,5 +1,6 @@
 import unittest
 from types import SimpleNamespace
+from unittest.mock import patch
 
 from hooks import catalogue
 from library.knowledgebase import Library
@@ -59,6 +60,23 @@ class CollectionHookTests(unittest.TestCase):
                 "# Developer Tools",
                 self.page("collections/developer-tools.md"),
             )
+
+    def test_prebuild_caches_the_library_for_the_process(self):
+        previous_library = catalogue._library
+        catalogue._library = None
+
+        try:
+            with patch.object(catalogue, "Publisher") as publisher:
+                publisher.return_value.prepare_library.return_value = self.library
+
+                catalogue.on_pre_build({})
+                catalogue.on_pre_build({})
+
+                publisher.assert_called_once_with(root=catalogue.ROOT)
+                publisher.return_value.prepare_library.assert_called_once_with()
+                self.assertIs(catalogue._library, self.library)
+        finally:
+            catalogue._library = previous_library
 
 
 if __name__ == "__main__":
